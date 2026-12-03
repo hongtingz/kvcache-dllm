@@ -12,7 +12,7 @@ Default sample sizes unless a task says otherwise:
 ## Phase 0: Bootstrap (MUST)
 - [ ] 0.1 Check the machine: GPU name, memory, CUDA and torch versions, free disk. Write them in notes/log.md.
       Stop and report if GPU memory is below 24 GB.
-- [ ] 0.2 Clone these repositories into third_party/ and record each commit hash in notes/log.md:
+- [x] 0.2 Clone these repositories into third_party/ and record each commit hash in notes/log.md:
       - https://github.com/Kamichanw/d2Cache (Research dLLM: shared codebase with several KV caching baselines)
       - https://github.com/horseee/dKV-Cache
       - the Fast-dLLM repository linked from https://nvlabs.github.io/Fast-dLLM
