@@ -9,6 +9,32 @@
   - `third_party/Elastic-Cache`: `1960d8fc6231205a1ae4ebba3898d475e339f7e1` (https://github.com/VILA-Lab/Elastic-Cache)
   - `third_party/LLaDA`: `9182493720ed723ef8031210d85959364e51cbe0` (https://github.com/ML-GSAI/LLaDA)
 
+## Task 0.3: Evaluate Research dLLM codebase and decide base codebase
+- Inspected `third_party/d2Cache` (Research dLLM) documentation and source code:
+  - `no-cache`: Implemented (supports standard uncached model evaluation/generation).
+  - `dKV-Cache`: NOT implemented. The repository implements `PrefixCache`, `dLLMCache` (Zhiyuan Liu et al.), `d2Cache`, and `BlockdCache` (SDAR), but does not implement `dKV-Cache` (Xinyin Ma et al., arXiv:2505.15781).
+  - `Fast-dLLM prefix cache`: Implemented via `PrefixCache` (`use_dual=False`).
+  - `Fast-dLLM dual cache`: Implemented via `PrefixCache` (`use_dual=True`).
+  - `Elastic-Cache`: NOT implemented.
+- Decision: Per Task 0.3 decision rule ("use Research dLLM if it covers at least no-cache, dKV-Cache, and Fast-dLLM. Otherwise use the Fast-dLLM repository as the base"), we **use the Fast-dLLM repository as the base codebase**.
+- Reason: Research dLLM lacks dKV-Cache and Elastic-Cache, whereas Fast-dLLM (`v1/llada`) provides clean native implementations of LLaDA modeling, prefix cache, and dual cache, to which dKV-Cache and Elastic-Cache can be ported cleanly.
+
+## KV Cache Instrumentation Implementation (CPU Tiny-Model Validation)
+- Implemented `src/instrumentation.py`:
+  - `compute_deviation_metrics(used, true, mask)`: Computes relative L2 deviation, mean head/position cosine similarity, and cosine deviation ($1 - \text{cosine similarity}$).
+  - `KVDeviationTracker`: Hooks transformer blocks (`_scaled_dot_product_attention`) across all layers, records used K/V, runs true forward recomputation without caching, and slices metrics by token status (`all`, `prefix`, `preserved`, `remasked`).
+  - Memory Rule enforced: Full tensors are computed on the fly and discarded immediately via `del` and `.clear()`, keeping only scalar summaries.
+  - RNG isolation: Preserves and restores `torch.get_rng_state()` (and CUDA RNG state if available) around true forward pass to ensure strict no-side-effects.
+- Implemented `src/testing_utils.py`:
+  - `create_tiny_llada_model`: Builds a 2-layer, small hidden-size LLaDA model initialized on CPU with random weights.
+- Implemented referee tests in `tests/test_instrumentation.py`:
+  - `test_zero_deviation_no_cache`: Validates that uncached generation produces exact 0.0 L2 and cosine deviation across all steps and layers.
+  - `test_instrumentation_has_no_side_effects`: Validates bit-for-bit identical generated tokens and logits with instrumentation enabled vs disabled.
+  - `test_memory_rule_no_tensors_retained`: Validates that no full K/V tensors persist in memory after step recording.
+  - `test_compute_deviation_metrics_edge_cases`: Validates metric computation on synthetic tensors.
+- All referee tests pass in pytest (`4 passed in 2.79s`).
+- Per prompt instructions, Task 3.1 remains unmarked until checked on the real LLaDA-8B-Instruct model on a GPU.
+
 ## Task 0.4: Project layout, requirements.txt, runs.tsv, and dataset sampling
 - Created project directory structure specified in `program.md`:
   - `configs/`, `src/`, `src/methods/`, `eval/`, `tests/`, `results/`, `results/raw/`, `notes/`, `figures/`, `analysis/`.

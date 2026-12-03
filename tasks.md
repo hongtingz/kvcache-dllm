@@ -18,7 +18,7 @@ Default sample sizes unless a task says otherwise:
       - the Fast-dLLM repository linked from https://nvlabs.github.io/Fast-dLLM
       - the Elastic-Cache repository linked from https://vila-lab.github.io/elastic-cache-webpage/
       - the official LLaDA repository
-- [ ] 0.3 Read the Research dLLM README and code. Write in notes/log.md which of these it already implements
+- [x] 0.3 Read the Research dLLM README and code. Write in notes/log.md which of these it already implements
       for LLaDA-8B-Instruct: no-cache, dKV-Cache, Fast-dLLM prefix cache, Fast-dLLM dual cache, Elastic-Cache.
       Decide the base codebase: use Research dLLM if it covers at least no-cache, dKV-Cache, and Fast-dLLM.
       Otherwise use the Fast-dLLM repository as the base. Write the decision and the reason.
