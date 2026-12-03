@@ -48,3 +48,24 @@
   - Deviation set: 30 problems sampled from the comparison set with seed 0, saved to `configs/deviation_ids.json`.
   - Verified that all IDs are valid and deviation set is a strict subset of comparison set.
 
+## KV Cache Instrumentation Review Fixes (CPU Tiny-Model Validation)
+- Goal: Fix four review findings in `src/instrumentation.py` and `tests/test_instrumentation.py` without marking any task done.
+- Changes in `src/instrumentation.py` (and `src/__init__.py`):
+  1. **Removed circular `is_no_cache` shortcut**: `KVDeviationTracker.record_step` now always runs a real uncached full forward pass (`self.model(x, use_cache=False)`) with RNG preservation, tracks `true_forward_count`, and asserts `used_k`/`used_v` are distinct tensor objects from `true_k`/`true_v`.
+  2. **Native Fast-dLLM generation instrumentation & in-place dual-cache safety**:
+     - Cloned captured `used` K/V (`k.detach().clone()`, `v.detach().clone()`) inside the `_scaled_dot_product_attention` hook so in-place writes to `past_key`/`past_value` in dual cache (`replace_position` path) cannot mutate previously captured step tensors, while reading the exact post-update, post-RoPE K/V that attention actually used at each step.
+     - Added `KVDeviationTracker.instrument_generation(prompt_len, block_length, mask_id)` context manager wrapping `model.forward` so unmodified `generate`, `generate_with_prefix_cache`, and `generate_with_dual_cache` from `third_party/Fast-dLLM/v1/llada/generate.py` can be instrumented directly, reconstructing full `x` and inferring `[block_start, block_end)` at every step.
+     - Replaced silent sequence-length truncation (`min(...)`) with strict full-sequence shape and layer alignment assertions (`uk.shape == tk.shape`, `uk.shape[-2] == seq_len`, and same for `v`).
+  3. **Proposal-aligned token statuses**: Renamed statuses to `TOKEN_STATUSES = ("all", "prompt", "decoded", "masked", "masked_in_block", "masked_future")`, removing legacy names (`prefix`, `preserved`, `remasked`).
+  4. **Batch size 1 assertions**: Added explicit `assert ... == 1` checks with clear messages in `compute_deviation_metrics`, `record_step`, and `instrument_generation`.
+- Changes in `tests/test_instrumentation.py`:
+  - Replaced the hand-written sampling loop with Fast-dLLM's native `generate`, `generate_with_prefix_cache`, and `generate_with_dual_cache`.
+  - `test_nocache_zero_deviation`: runs real full forward passes (`true_forward_count == steps`) with no shortcut and verifies exact `0.0` deviation across all steps, layers, and token statuses.
+  - `test_prefix_cache_nonzero_deviation_and_alignment` and `test_dual_cache_nonzero_deviation_and_alignment`: verify nonzero deviation on cached steps, full-sequence K/V shape alignment, `replace_position` execution path, and layer-0 post-in-place-update accuracy.
+  - `test_dual_cache_inplace_mutation_does_not_alias_captured_kv`: verifies subsequent in-place `past_key`/`past_value` writes do not mutate previously captured K/V tensors.
+  - `test_refresh_every_step_zero_deviation`: tests both prefix cache and dual cache forced to refresh every step (both `steps_per_block=1` and multi-step blocks with forced cache refresh exercising prefix concatenation and `replace_position`), verifying deviation `< 1e-3` and identical tokens to no-cache.
+  - `test_instrumentation_no_side_effect`: verifies identical generated tokens with instrumentation on vs off across all 3 methods on 3 fixed prompts (both deterministic `low_confidence` and stochastic `random` remasking).
+  - Added `test_token_statuses_match_proposal_and_partition_sequence` and `test_batch_size_one_assertions`, and kept `test_memory_rule_no_tensors_retained` and `test_compute_deviation_metrics_edge_cases`.
+- Verification: `.venv/bin/python -m pytest tests/ -v` passed (`10 passed`). No tasks marked done in `tasks.md`.
+
+
