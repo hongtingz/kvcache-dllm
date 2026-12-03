@@ -1,0 +1,19 @@
+# third-party repos (commit hashes are recorded in notes/log.md)
+third_party/
+
+# model weights and caches
+hf_cache/
+*.safetensors
+*.bin
+*.pt
+
+# large raw outputs (keep runs.tsv, metrics.json, and figures)
+results/raw/**/*.jsonl
+results/raw/**/*.npy
+results/raw/**/*.npz
+
+# python and env
+__pycache__/
+*.pyc
+.venv/
+.env
