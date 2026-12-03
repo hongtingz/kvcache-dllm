@@ -43,12 +43,26 @@ analysis/              # scripts that read results/ and produce tables and figur
    Published numbers go in a separate column labeled "published", with the paper and table cited.
 4. Once `configs/shared.yaml` is marked LOCKED, do not change the shared decoding settings
    (generation length, number of steps, block size, remasking rule). Change only method-specific settings.
-5. Commit after every completed task with a message that names the task and the run_ids.
+5. Commit after every completed task with a message that names the task and the run_ids,
+   then run `git push`. If the push fails, record it in `notes/log.md` and continue.
 6. If a code change breaks a test or changes the no-cache baseline result on the smoke set,
    revert it with `git revert` and record why in `notes/log.md`.
-7. Do not install packages beyond `requirements.txt` without writing the reason in `notes/log.md`.
+7. Use the uv virtual environment in `.venv/` for everything. Install packages only with
+   `uv pip install`, and add each one to `requirements.txt`. Never use plain `pip`, `sudo`, or `conda`.
+   Do not install packages beyond `requirements.txt` without writing the reason in `notes/log.md`.
+   Run Python as `.venv/bin/python` or `uv run python` so the right environment is always used.
 8. Do not stop to ask whether to continue. Work through `tasks.md` in order.
    Stop when every task is checked, or when a stop condition below is met.
+9. Never print, log, or commit API keys, tokens, or passwords. Read them only from environment variables.
+   Never commit model weights, caches, or `third_party/`; keep `.gitignore` up to date.
+10. Synthetic or test data lives only in `tests/fixtures/` and must be labeled synthetic.
+    It must never be written to `results/` or used in a table, figure, or note.
+11. Check for a GPU (`nvidia-smi`) before any task that loads LLaDA-8B. If there is no GPU,
+    do not download the model; skip GPU tasks, leave them unchecked, and do the tasks that need no GPU.
+12. Put model weights and dataset caches under `$HF_HOME`. If `HF_HOME` is not set, stop and write a
+    note in `notes/log.md` instead of downloading into the home directory.
+13. Do not use `rm -rf`, `git push --force`, or `git reset --hard`, and do not modify files outside
+    this repository.
 
 ## Correctness checks that act as the referee
 
