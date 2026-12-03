@@ -22,7 +22,7 @@ Default sample sizes unless a task says otherwise:
       for LLaDA-8B-Instruct: no-cache, dKV-Cache, Fast-dLLM prefix cache, Fast-dLLM dual cache, Elastic-Cache.
       Decide the base codebase: use Research dLLM if it covers at least no-cache, dKV-Cache, and Fast-dLLM.
       Otherwise use the Fast-dLLM repository as the base. Write the decision and the reason.
-- [ ] 0.4 Create the project layout from program.md, requirements.txt, and results/runs.tsv with its header row.
+- [x] 0.4 Create the project layout from program.md, requirements.txt, and results/runs.tsv with its header row.
 - [ ] 0.5 Download LLaDA-8B-Instruct and generate one GSM8K answer with no cache. Record time and peak memory.
 - [ ] 0.6 Write the four referee tests from program.md and tests/smoke_reference.json. Accept: `pytest tests/` passes.
 
