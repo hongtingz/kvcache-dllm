@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "warning": "SYNTHETIC TEST DATA ONLY - NOT REAL EXPERIMENTAL RESULTS",
+  "run_id": "synthetic_2.2_nocache",
+  "task": "2.2",
+  "method": "no-cache",
+  "dataset": "gsm8k",
+  "n_problems": 200,
+  "accuracy": 76.0
+}

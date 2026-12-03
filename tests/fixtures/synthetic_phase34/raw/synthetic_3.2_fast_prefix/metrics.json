@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "warning": "SYNTHETIC TEST DATA ONLY - NOT REAL EXPERIMENTAL RESULTS",
+  "run_id": "synthetic_3.2_fast_prefix",
+  "task": "3.2",
+  "method": "fast-dllm-prefix",
+  "dataset": "gsm8k",
+  "n_problems": 10,
+  "accuracy": 60.0
+}

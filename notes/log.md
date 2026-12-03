@@ -68,4 +68,20 @@
   - Added `test_token_statuses_match_proposal_and_partition_sequence` and `test_batch_size_one_assertions`, and kept `test_memory_rule_no_tensors_retained` and `test_compute_deviation_metrics_edge_cases`.
 - Verification: `.venv/bin/python -m pytest tests/ -v` passed (`10 passed`). No tasks marked done in `tasks.md`.
 
+## Duke DCC Slurm Runner and Phase 3 & 4 Analysis Scripts (Offline Synthetic Validation)
+- Goal: Add Duke DCC batch runner `slurm/run.sh` and implement Phase 3 & 4 analysis scripts, verified offline only on clearly labeled synthetic fixtures under `tests/fixtures/`.
+- Dependencies added to `.venv` via `uv pip install` and recorded in `requirements.txt` (per Rule 7):
+  - `matplotlib>=3.8.0` (needed to render Phase 3 heatmaps/line plots and Phase 4 scatter/box plots).
+  - `scipy>=1.11.0` (needed for Phase 4 Pearson/Spearman correlation and Mann-Whitney U tests).
+  - `pandas>=2.0.0` (already present in `.venv`; added explicitly to `requirements.txt` for analysis scripts).
+- Added `slurm/run.sh` for Duke DCC (`--partition=gpu-common`, `--gres=gpu:1`, `--mem=64G`, `--cpus-per-task=8`, `--time=2-00:00:00`), activating `.venv` and setting `HF_HOME` and `UV_CACHE_DIR` under `/work/${USER}` (and updated `.gitignore` for Slurm log files).
+- Added Phase 3 & 4 analysis modules under `analysis/`:
+  - `analysis/io_utils.py`: shared loaders for `runs.tsv`, `metrics.json`, `deviation_records.jsonl`, and per-problem outcomes, plus synthetic-data detection, watermarking, and an output guardrail that blocks writing synthetic data into `figures/` or `results/` (Rule 10).
+  - `analysis/deviation_plots.py` (Phase 3, Task 3.3): layer × step heatmaps per method and token status, step/layer line plots by token status, cross-method comparison line plots, and summary tables citing `run_id`s.
+  - `analysis/deviation_vs_accuracy.py` (Phase 4, Task 4.1): per-method mean KV deviation vs accuracy drop (pp) from no-cache scatter plots (overall and by token status) and summary tables citing accuracy and deviation `run_id`s.
+  - `analysis/per_problem_deviation.py` (Phase 4, Task 4.2): per-problem correct vs wrong deviation comparisons with exact sample sizes, Cliff's delta, Mann-Whitney U p-values, small-sample caveats, and optional baseline-flip stratification.
+- Added clearly labeled synthetic test fixtures under `tests/fixtures/synthetic_phase34/` (generated deterministically by `tests/fixtures/generate_synthetic_fixtures.py` and documented in `tests/fixtures/README.md`) and unit/CLI tests in `tests/test_analysis.py` writing outputs solely to pytest `tmp_path`.
+- Verification: `bash -n slurm/run.sh` passed; `.venv/bin/python -m pytest tests/ -v` passed (`22 passed`, `0 warnings`). `figures/` and `results/runs.tsv` remain untouched, and no tasks were marked done in `tasks.md`.
+
+
 

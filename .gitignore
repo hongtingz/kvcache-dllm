@@ -17,3 +17,9 @@ __pycache__/
 *.pyc
 .venv/
 .env
+
+# slurm logs
+slurm/*.out
+slurm/*.err
+slurm-*.out
+slurm-*.err

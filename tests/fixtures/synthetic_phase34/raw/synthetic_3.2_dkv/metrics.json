@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "warning": "SYNTHETIC TEST DATA ONLY - NOT REAL EXPERIMENTAL RESULTS",
+  "run_id": "synthetic_3.2_dkv",
+  "task": "3.2",
+  "method": "dkv-cache",
+  "dataset": "gsm8k",
+  "n_problems": 10,
+  "accuracy": 70.0
+}

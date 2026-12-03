@@ -1,0 +1,9 @@
+run_id	date	task	method	dataset	gen_len	steps	block	n_problems	accuracy	tokens_per_s	latency_s	peak_mem_gb	commit	status	note
+synthetic_2.2_nocache	2026-01-01	2.2	no-cache	gsm8k	256	256	32	200	76.00	12.00	21.30	18.20	synthetic	ok	SYNTHETIC TEST DATA: Phase 2.2 fixture
+synthetic_3.2_nocache	2026-01-01	3.2	no-cache	gsm8k	256	256	32	10	80.00	6.00	42.60	18.20	synthetic	ok	SYNTHETIC TEST DATA: Phase 3.2 fixture
+synthetic_2.2_dkv	2026-01-01	2.2	dkv-cache	gsm8k	256	256	32	200	75.00	22.50	11.40	19.10	synthetic	ok	SYNTHETIC TEST DATA: Phase 2.2 fixture
+synthetic_3.2_dkv	2026-01-01	3.2	dkv-cache	gsm8k	256	256	32	10	70.00	11.25	22.80	19.10	synthetic	ok	SYNTHETIC TEST DATA: Phase 3.2 fixture
+synthetic_2.2_fast_prefix	2026-01-01	2.2	fast-dllm-prefix	gsm8k	256	256	32	200	73.50	29.00	8.80	19.00	synthetic	ok	SYNTHETIC TEST DATA: Phase 2.2 fixture
+synthetic_3.2_fast_prefix	2026-01-01	3.2	fast-dllm-prefix	gsm8k	256	256	32	10	60.00	14.50	17.60	19.00	synthetic	ok	SYNTHETIC TEST DATA: Phase 3.2 fixture
+synthetic_2.2_fast_dual	2026-01-01	2.2	fast-dllm-dual	gsm8k	256	256	32	200	70.00	38.00	6.70	19.40	synthetic	ok	SYNTHETIC TEST DATA: Phase 2.2 fixture
+synthetic_3.2_fast_dual	2026-01-01	3.2	fast-dllm-dual	gsm8k	256	256	32	10	40.00	19.00	13.40	19.40	synthetic	ok	SYNTHETIC TEST DATA: Phase 3.2 fixture

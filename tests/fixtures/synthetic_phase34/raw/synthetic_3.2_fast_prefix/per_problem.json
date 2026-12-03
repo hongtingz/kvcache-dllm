@@ -1,0 +1,68 @@
+{
+  "synthetic": true,
+  "warning": "SYNTHETIC TEST DATA ONLY - NOT REAL EXPERIMENTAL RESULTS",
+  "run_id": "synthetic_3.2_fast_prefix",
+  "method": "fast-dllm-prefix",
+  "problems": [
+    {
+      "problem_id": 0,
+      "correct": true,
+      "extracted_gt": "10",
+      "extracted_pred": "10"
+    },
+    {
+      "problem_id": 1,
+      "correct": true,
+      "extracted_gt": "11",
+      "extracted_pred": "11"
+    },
+    {
+      "problem_id": 2,
+      "correct": true,
+      "extracted_gt": "12",
+      "extracted_pred": "12"
+    },
+    {
+      "problem_id": 3,
+      "correct": true,
+      "extracted_gt": "13",
+      "extracted_pred": "13"
+    },
+    {
+      "problem_id": 4,
+      "correct": true,
+      "extracted_gt": "14",
+      "extracted_pred": "14"
+    },
+    {
+      "problem_id": 5,
+      "correct": false,
+      "extracted_gt": "15",
+      "extracted_pred": "999"
+    },
+    {
+      "problem_id": 6,
+      "correct": true,
+      "extracted_gt": "16",
+      "extracted_pred": "16"
+    },
+    {
+      "problem_id": 7,
+      "correct": false,
+      "extracted_gt": "17",
+      "extracted_pred": "999"
+    },
+    {
+      "problem_id": 8,
+      "correct": false,
+      "extracted_gt": "18",
+      "extracted_pred": "999"
+    },
+    {
+      "problem_id": 9,
+      "correct": false,
+      "extracted_gt": "19",
+      "extracted_pred": "999"
+    }
+  ]
+}
