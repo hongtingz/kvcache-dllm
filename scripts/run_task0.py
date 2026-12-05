@@ -8,24 +8,47 @@ Task 0.5: Generate one GSM8K answer with LLaDA-8B-Instruct (no cache), measure e
 import json
 import os
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
 
 import torch
 from datasets import load_dataset
-from transformers import AutoTokenizer
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 LLADA_PATH = REPO_ROOT / "third_party" / "Fast-dLLM" / "v1" / "llada"
 if str(LLADA_PATH) not in sys.path:
     sys.path.insert(0, str(LLADA_PATH))
 
+from eval.gsm8k import extract_ground_truth, extract_prediction, is_correct
 from generate import generate
 from src.model_utils import load_llada_model_and_tokenizer
 
 
+def get_nvidia_smi_gpu_name() -> str:
+    try:
+        res = subprocess.run(
+            ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        lines = [line.strip() for line in res.stdout.splitlines() if line.strip()]
+        if lines:
+            return lines[0]
+    except Exception:
+        pass
+    return torch.cuda.get_device_name(0) if torch.cuda.is_available() else "unknown"
+
+
 def main():
+    if "--check-imports" in sys.argv:
+        print("Imports OK.")
+        return
+
     print("============================================================")
     print("TASK 0.1: MACHINE AND GPU ENVIRONMENT CHECK")
     print("============================================================")
@@ -37,7 +60,8 @@ def main():
     if not cuda_available:
         raise RuntimeError("No GPU available! Task 0.1 requires CUDA GPU.")
 
-    gpu_name = torch.cuda.get_device_name(0)
+    gpu_name = get_nvidia_smi_gpu_name()
+    torch_gpu_name = torch.cuda.get_device_name(0)
     gpu_mem_bytes = torch.cuda.get_device_properties(0).total_memory
     gpu_mem_gb = gpu_mem_bytes / (1024**3)
     cuda_version = torch.version.cuda
@@ -52,7 +76,8 @@ def main():
     else:
         free_work_gb = free_repo_gb
 
-    print(f"GPU Name        : {gpu_name}")
+    print(f"GPU Name (smi)  : {gpu_name}")
+    print(f"GPU Name (torch): {torch_gpu_name}")
     print(f"GPU Total Mem   : {gpu_mem_gb:.2f} GB")
     print(f"CUDA Version    : {cuda_version}")
     print(f"Free Disk (Repo): {free_repo_gb:.2f} GB")
@@ -125,7 +150,14 @@ def main():
     tokens_generated = len(gen_ids)
     tokens_per_s = tokens_generated / elapsed_time_s
 
+    extracted_pred = extract_prediction(generated_text)
+    extracted_gt = extract_ground_truth(ground_truth)
+    correct = is_correct(generated_text, ground_truth)
+
     print(f"\nGenerated Output:\n{generated_text}\n")
+    print(f"Extracted Pred  : {extracted_pred}")
+    print(f"Extracted GT    : {extracted_gt}")
+    print(f"Correct         : {correct}")
     print(f"Elapsed Time    : {elapsed_time_s:.2f} s")
     print(f"Peak Memory     : {peak_mem_gb:.2f} GB")
     print(f"Tokens/sec      : {tokens_per_s:.2f}")
@@ -140,10 +172,13 @@ def main():
         "task": "0.5",
         "method": "no-cache",
         "dataset": "gsm8k",
+        "n_problems": 1,
         "gpu_name": gpu_name,
         "gpu_mem_gb": round(gpu_mem_gb, 2),
         "cuda_version": cuda_version,
         "torch_version": torch.__version__,
+        "free_disk_repo_gb": round(free_repo_gb, 2),
+        "free_disk_work_gb": round(free_work_gb, 2),
         "prompt_tokens": prompt_ids.shape[1],
         "gen_length": gen_length,
         "steps": steps,
@@ -152,6 +187,10 @@ def main():
         "peak_mem_gb": round(peak_mem_gb, 3),
         "tokens_per_s": round(tokens_per_s, 2),
         "nfe": nfe,
+        "extracted_pred": extracted_pred,
+        "extracted_gt": extracted_gt,
+        "correct": correct,
+        "accuracy": 100.0 if correct else 0.0,
         "question": question,
         "ground_truth": ground_truth,
         "generated_text": generated_text,

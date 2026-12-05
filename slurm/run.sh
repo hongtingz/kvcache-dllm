@@ -49,6 +49,7 @@ fi
 # shellcheck disable=SC1091
 source "${REPO_DIR}/.venv/bin/activate"
 
+export PYTHONPATH="${REPO_DIR}:${PYTHONPATH:-}"
 export TOKENIZERS_PARALLELISM=false
 export PYTHONUNBUFFERED=1
 
