@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=kvcache-dllm
+#SBATCH --account=henaolab
 #SBATCH --partition=gpu-common
-#SBATCH --gres=gpu:1
+#SBATCH --gres=gpu:5000_ada:1
 #SBATCH --mem=64G
 #SBATCH --cpus-per-task=8
 #SBATCH --time=2-00:00:00
@@ -33,16 +34,11 @@ cd "${REPO_DIR}"
 
 # Configure Hugging Face and uv caches under /work (Duke DCC scratch space).
 # Never download model weights or caches into $HOME.
-WORK_USER_DIR="${WORK_DIR:-/work/${USER}}"
-if [[ "${WORK_USER_DIR}" != /work/* ]]; then
-    echo "ERROR: WORK_DIR must be under /work, got '${WORK_USER_DIR}'." >&2
-    exit 1
-fi
-
-export HF_HOME="${WORK_USER_DIR}/hf_cache"
-export UV_CACHE_DIR="${WORK_USER_DIR}/uv_cache"
-export TMPDIR="${WORK_USER_DIR}/tmp"
+export HF_HOME="/work/hz365/hf_cache"
+export UV_CACHE_DIR="/work/hz365/uv_cache"
+export TMPDIR="/work/hz365/tmp"
 mkdir -p "${HF_HOME}" "${UV_CACHE_DIR}" "${TMPDIR}"
+export PATH="${HOME}/.local/bin:${PATH}"
 
 # Activate project uv virtual environment.
 if [[ ! -f "${REPO_DIR}/.venv/bin/activate" ]]; then
@@ -74,7 +70,7 @@ else
 fi
 
 echo "Disk free (repo & /work):"
-df -h "${REPO_DIR}" "${WORK_USER_DIR}"
+df -h "${REPO_DIR}" "/work/hz365"
 
 if [[ $# -eq 0 ]]; then
     echo "No command specified; running PyTorch/CUDA environment check."
