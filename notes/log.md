@@ -83,5 +83,47 @@
 - Added clearly labeled synthetic test fixtures under `tests/fixtures/synthetic_phase34/` (generated deterministically by `tests/fixtures/generate_synthetic_fixtures.py` and documented in `tests/fixtures/README.md`) and unit/CLI tests in `tests/test_analysis.py` writing outputs solely to pytest `tmp_path`.
 - Verification: `bash -n slurm/run.sh` passed; `.venv/bin/python -m pytest tests/ -v` passed (`22 passed`, `0 warnings`). `figures/` and `results/runs.tsv` remain untouched, and no tasks were marked done in `tasks.md`.
 
+## DCC Connection & Environment Check
+- Goal: Test connection to Duke DCC over SSH using exact BatchMode ssh forms and inspect system/account status without submitting any jobs.
+- Command 1: `ssh -o BatchMode=yes hz365@dcc-login.oit.duke.edu "true"`
+  - Output: Success (exit status 0). Stderr warning: `/hpc/home/hz365/.bashrc: line 28: module: command not found`.
+- Command 2: `ssh -o BatchMode=yes hz365@dcc-login.oit.duke.edu "sinfo -N -p gpu-common -o '%N %c %m %G'"`
+  - Output:
+```
+NODELIST CPUS MEMORY GRES
+dcc-core-ferc-s-z25-20 96 385055 gpu:2080:4(S:0-1)
+dcc-core-ferc-s-z25-21 96 385054 gpu:2080:4(S:0-1)
+dcc-core-gpu-ferc-s-aa32-1 112 1031235 gpu:5000_ada:8(S:0-1)
+dcc-core-gpu-ferc-s-aa32-5 112 1031235 gpu:5000_ada:8(S:0-1)
+dcc-core-gpu-ferc-s-aa32-9 112 1031235 gpu:5000_ada:8(S:0-1)
+dcc-core-gpu-ferc-s-h36-5 88 385058 gpu:2080:4(S:0-1)
+dcc-core-gpu-ferc-s-h36-6 88 385058 gpu:2080:4(S:0-1)
+dcc-core-gpu-ferc-s-h36-9 88 385066 gpu:2080:4(S:0-1)
+dcc-core-gpu-ferc-s-p15-20 96 772130 gpu:2080:3(S:0-1)
+dcc-rental-gpu-04 12 122248 gpu:a5000:1(S:0)
+dcc-rental-gpu-05 12 122248 gpu:a5000:1(S:0)
+dcc-rental-gpu-06 12 122248 gpu:a5000:1(S:0)
+dcc-rental-gpu-09 12 122248 gpu:a5000:1(S:0)
+dcc-rental-gpu-10 12 122248 gpu:a5000:1(S:0)
+dcc-rental-gpu-11 12 122248 gpu:a5000:1(S:0)
+dcc-rental-gpu-12 12 122248 gpu:a5000:1(S:0)
+dcc-rental-gpu-13 12 122248 gpu:a5000:1(S:0)
+dcc-rental-gpu-14 12 122248 gpu:a5000:1(S:0)
+dcc-rental-gpu-15 12 122248 gpu:a5000:1(S:0)
+```
+- Command 3: `ssh -o BatchMode=yes hz365@dcc-login.oit.duke.edu "sacctmgr show assoc user=hz365 format=Account,Partition"`
+  - Output:
+```
+   Account  Partition 
+---------- ---------- 
+  henaolab            
+henaolab_+            
+henaolab_+ scavenger+ 
+```
+- Command 4: `ssh -o BatchMode=yes hz365@dcc-login.oit.duke.edu "ls -d /work/hz365/kvcache-dllm"`
+  - Output: `ls: cannot access '/work/hz365/kvcache-dllm': No such file or directory` (exit status 2).
+- Job Submission Status: No jobs submitted.
+
+
 
 
