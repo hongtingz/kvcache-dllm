@@ -148,3 +148,12 @@ Never try to enter a password or answer Duo. Always use exactly these forms:
 - When a job ends, check `sacct -j <id>` and the job log, then copy results back with the rsync form.
 - Only the laptop commits to git. DCC never commits or pushes. Append results/runs.tsv locally.
 - Each job writes only to results/raw/<run_id>/ and its Slurm log. Jobs never edit code.
+
+## Compute settings (fixed)
+
+- Every Slurm job uses: `--account=henaolab`, `-p gpu-common`, `--gres=gpu:5000_ada:1`.
+- All runs, including timing and memory measurements, must use the same GPU type. Never mix GPU types.
+- Record the GPU name from `nvidia-smi` in every metrics.json.
+- If a 5000_ada job waits in the queue for more than 6 hours, stop and write a note in notes/log.md.
+  A human decides whether to switch every run to `--gres=gpu:a5000:1`. Do not switch on your own.
+- Slurm scripts must set `HF_HOME=/work/hz365/hf_cache` and `UV_CACHE_DIR=/work/hz365/uv_cache`.
