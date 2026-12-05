@@ -123,3 +123,28 @@ Run deviation analysis on a fixed sampled subset (seeded; default 50 GSM8K + 30 
 
 Simple, readable code beats clever code. For methods we write or port ourselves, use one file per method in `src/methods/`.
 A small speedup that makes the comparison less fair is not worth it.
+
+## Remote execution on Duke DCC
+
+## Remote execution on Duke DCC
+
+We run Pi on a laptop. All GPU work runs on DCC over SSH with key authentication.
+Never try to enter a password or answer Duo. Always use exactly these forms:
+
+    ssh -o BatchMode=yes hz365@dcc-login.oit.duke.edu "<command>"
+    rsync -av -e "ssh -o BatchMode=yes" \
+      hz365@dcc-login.oit.duke.edu:/work/hz365/kvcache-dllm/results/raw/<run_id>/ results/raw/<run_id>/
+
+- Before any DCC work, run the ssh form with `true`. If it fails, stop and write in notes/log.md
+  that a human must check the SSH connection. Do not retry in a loop.
+- The DCC copy of the repo is at /work/hz365/kvcache-dllm. Never edit files there directly.
+  To update it: commit and push locally, then run `cd /work/hz365/kvcache-dllm && git pull` over ssh.
+- Never run Python, pip, uv, or any computation on the login node. On DCC, only use:
+  git, sbatch, squeue, sacct, scancel, ls, cat, tail, df, and `srun` for short GPU jobs.
+- GPU work goes through `sbatch slurm/run.sh <args>` (or `srun -p gpu-common --gres=gpu:1 -t <=60 ...`
+  for runs under one hour). Record the Slurm job ID in notes/log.md.
+- While a job runs, check it with `squeue -j <id>` no more often than every 10 minutes,
+  using `sleep 600` locally between checks. Do not poll in a tight loop.
+- When a job ends, check `sacct -j <id>` and the job log, then copy results back with the rsync form.
+- Only the laptop commits to git. DCC never commits or pushes. Append results/runs.tsv locally.
+- Each job writes only to results/raw/<run_id>/ and its Slurm log. Jobs never edit code.
