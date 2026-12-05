@@ -132,7 +132,20 @@ henaolab_+ scavenger+
   - Verified over SSH that `/work/hz365/kvcache-dllm` exists on DCC.
   - Ran `git pull` on DCC repository to update to commit `d84e5c1`.
   - Submitted `slurm/setup.sh` via `sbatch slurm/setup.sh`.
-  - Slurm Job ID: `63322791`. Initial state: `PD` (Resources).
+  - Slurm Job ID: `63322791`. Initial state: `PD` (Resources/Priority).
+  - Polled via `squeue -j 63322791` at 10-minute intervals (`sleep 600`).
+  - Job finished execution on node `dcc-core-gpu-ferc-s-aa32-9` with status `FAILED` (ExitCode 1:0, elapsed 00:04:43).
+  - Inspection via `sacct` and `slurm/setup-63322791.out` / `.err`:
+    - Outbound internet check: REACHABLE.
+    - Step 1 (third-party cloning): All 5 repositories successfully cloned and verified at recorded commit hashes.
+    - Step 2 (uv venv): Successfully created `.venv` using Python 3.11.18.
+    - Step 3 (requirements): Successfully installed all dependencies from `requirements.txt`.
+    - Step 4 (GPU check): Detected `NVIDIA RTX 5000 Ada Generation`, 31.50 GB memory (>= 24 GB required), CUDA 13.2, PyTorch 2.15.0+cu132, `torch.cuda.is_available() == True`.
+    - Step 5 (pytest): 21 passed, 1 failed (`tests/test_analysis.py::test_slurm_run_script_directives_and_syntax`).
+      - Reason for failure: `tests/test_analysis.py` had a hardcoded check `assert "#SBATCH --gres=gpu:1" in content`. In Step 2, `slurm/run.sh` was updated to `--gres=gpu:5000_ada:1` as required by `program.md` compute settings.
+      - Because Step 5 exited with code 1, Step 6 (downloading LLaDA-8B-Instruct weights) was not reached.
+  - Per instructions ("If anything fails, stop and explain in notes/log.md"), stopped here without proceeding to tasks 0.1 and 0.5. Fix requires updating `test_slurm_run_script_directives_and_syntax` to assert the required `--gres=gpu:5000_ada:1` and re-running `slurm/setup.sh`.
+
 
 
 
