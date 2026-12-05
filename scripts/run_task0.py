@@ -22,7 +22,7 @@ if str(LLADA_PATH) not in sys.path:
     sys.path.insert(0, str(LLADA_PATH))
 
 from generate import generate
-from model.modeling_llada import LLaDAModelLM
+from src.model_utils import load_llada_model_and_tokenizer
 
 
 def main():
@@ -71,13 +71,8 @@ def main():
 
     model_id = "GSAI-ML/LLaDA-8B-Instruct"
     print(f"Loading model '{model_id}'...")
-    tokenizer = AutoTokenizer.from_pretrained(model_id, trust_remote_code=True)
-    model = (
-        LLaDAModelLM.from_pretrained(
-            model_id, trust_remote_code=False, torch_dtype=torch.bfloat16
-        )
-        .to("cuda")
-        .eval()
+    model, tokenizer = load_llada_model_and_tokenizer(
+        model_id=model_id, device="cuda", torch_dtype=torch.bfloat16
     )
 
     print("Loading GSM8K test set sample 0...")
