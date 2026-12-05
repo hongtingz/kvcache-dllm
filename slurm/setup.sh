@@ -77,12 +77,16 @@ if ! command -v uv >/dev/null 2>&1; then
     exit 1
 fi
 
-if ! uv venv --python 3.11 "${REPO_DIR}/.venv"; then
-    echo "ERROR: 'uv venv --python 3.11' failed." >&2
-    if ! check_network "https://github.com"; then
-        echo "DIAGNOSIS: The compute node appears to have NO INTERNET ACCESS. uv may have failed while attempting to fetch Python 3.11." >&2
+if [[ ! -d "${REPO_DIR}/.venv" ]]; then
+    if ! uv venv --python 3.11 "${REPO_DIR}/.venv"; then
+        echo "ERROR: 'uv venv --python 3.11' failed." >&2
+        if ! check_network "https://github.com"; then
+            echo "DIAGNOSIS: The compute node appears to have NO INTERNET ACCESS. uv may have failed while attempting to fetch Python 3.11." >&2
+        fi
+        exit 1
     fi
-    exit 1
+else
+    echo ".venv already exists at ${REPO_DIR}/.venv; reusing existing virtual environment."
 fi
 
 # 3. Install requirements
