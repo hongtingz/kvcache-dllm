@@ -122,7 +122,18 @@ henaolab_+ scavenger+
 ```
 - Command 4: `ssh -o BatchMode=yes hz365@dcc-login.oit.duke.edu "ls -d /work/hz365/kvcache-dllm"`
   - Output: `ls: cannot access '/work/hz365/kvcache-dllm': No such file or directory` (exit status 2).
-- Job Submission Status: No jobs submitted.
+## Remote DCC Setup and Job Submission
+- Goal: Set up environment on Duke DCC via `slurm/setup.sh` following remote execution rules.
+- Steps completed:
+  - Created `scripts/fetch_third_party.sh` to clone and checkout exact commits for the five third-party repositories.
+  - Created `slurm/setup.sh` with Slurm compute settings (`--account=henaolab`, `-p gpu-common`, `--gres=gpu:5000_ada:1`, time limit 2 hours), `HF_HOME=/work/hz365/hf_cache`, `UV_CACHE_DIR=/work/hz365/uv_cache`.
+  - Updated `slurm/run.sh` to adhere strictly to the fixed compute settings from `program.md`.
+  - Committed and pushed changes to remote repository.
+  - Verified over SSH that `/work/hz365/kvcache-dllm` exists on DCC.
+  - Ran `git pull` on DCC repository to update to commit `d84e5c1`.
+  - Submitted `slurm/setup.sh` via `sbatch slurm/setup.sh`.
+  - Slurm Job ID: `63322791`. Initial state: `PD` (Resources).
+
 
 
 
