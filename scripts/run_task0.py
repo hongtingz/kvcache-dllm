@@ -74,7 +74,7 @@ def main():
     tokenizer = AutoTokenizer.from_pretrained(model_id, trust_remote_code=True)
     model = (
         LLaDAModelLM.from_pretrained(
-            model_id, trust_remote_code=True, torch_dtype=torch.bfloat16
+            model_id, trust_remote_code=False, torch_dtype=torch.bfloat16
         )
         .to("cuda")
         .eval()
