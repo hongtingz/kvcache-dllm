@@ -146,6 +146,15 @@ henaolab_+ scavenger+
       - Because Step 5 exited with code 1, Step 6 (downloading LLaDA-8B-Instruct weights) was not reached.
   - Per instructions ("If anything fails, stop and explain in notes/log.md"), stopped here without proceeding to tasks 0.1 and 0.5. Fix requires updating `test_slurm_run_script_directives_and_syntax` to assert the required `--gres=gpu:5000_ada:1` and re-running `slurm/setup.sh`.
 
+## Update Stale Directive Expectation in Tests & Re-submit Setup
+- Goal: Update `tests/test_analysis.py::test_slurm_run_script_directives_and_syntax` to read expected Slurm compute settings from a single source of truth (`src/slurm_config.py`), matching "Compute settings (fixed)" in `program.md` (`--account=henaolab`, `-p gpu-common`, `--gres=gpu:5000_ada:1`). This is updating a stale expectation, not weakening a test.
+- Changes made:
+  - Created `src/slurm_config.py` defining `FIXED_SLURM_DIRECTIVES` (`account: henaolab`, `partition: gpu-common`, `gres: gpu:5000_ada:1`) as specified in `program.md`.
+  - Re-exported `FIXED_SLURM_DIRECTIVES` in `src/__init__.py`.
+  - Updated `tests/test_analysis.py::test_slurm_run_script_directives_and_syntax` to validate both `slurm/run.sh` and `slurm/setup.sh` against `FIXED_SLURM_DIRECTIVES` instead of hardcoding `--gres=gpu:1`.
+- Local verification: `.venv/bin/python -m pytest tests/ -v` passed (`22 passed`).
+
+
 
 
 

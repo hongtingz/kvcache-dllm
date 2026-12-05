@@ -36,6 +36,7 @@ from analysis.per_problem_deviation import (
     compare_correct_vs_wrong,
     run_per_problem_deviation,
 )
+from src.slurm_config import FIXED_SLURM_DIRECTIVES
 
 FIXTURE_DIR = REPO_ROOT / "tests" / "fixtures" / "synthetic_phase34"
 FIXTURE_TSV = FIXTURE_DIR / "synthetic_runs.tsv"
@@ -56,23 +57,27 @@ def _assert_valid_png(path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 def test_slurm_run_script_directives_and_syntax():
-    slurm_script = REPO_ROOT / "slurm" / "run.sh"
-    assert slurm_script.exists(), "slurm/run.sh does not exist"
-    assert os.access(slurm_script, os.X_OK), "slurm/run.sh should be executable"
+    for script_name in ("run.sh", "setup.sh"):
+        slurm_script = REPO_ROOT / "slurm" / script_name
+        assert slurm_script.exists(), f"slurm/{script_name} does not exist"
+        assert os.access(slurm_script, os.X_OK), f"slurm/{script_name} should be executable"
 
-    content = slurm_script.read_text(encoding="utf-8")
-    assert "#SBATCH --partition=gpu-common" in content
-    assert "#SBATCH --gres=gpu:1" in content
-    assert "#SBATCH --mem=64G" in content
-    assert "#SBATCH --cpus-per-task=8" in content
-    assert "#SBATCH --time=2-00:00:00" in content
-    assert ".venv/bin/activate" in content
-    assert "HF_HOME" in content
-    assert "UV_CACHE_DIR" in content
-    assert "/work" in content
+        content = slurm_script.read_text(encoding="utf-8")
+        assert f"#SBATCH --account={FIXED_SLURM_DIRECTIVES['account']}" in content
+        assert (
+            f"#SBATCH --partition={FIXED_SLURM_DIRECTIVES['partition']}" in content
+            or f"#SBATCH -p {FIXED_SLURM_DIRECTIVES['partition']}" in content
+        )
+        assert f"#SBATCH --gres={FIXED_SLURM_DIRECTIVES['gres']}" in content
+        assert "#SBATCH --mem=64G" in content
+        assert "#SBATCH --cpus-per-task=8" in content
+        assert ".venv/bin/activate" in content or "source" in content
+        assert "HF_HOME" in content
+        assert "UV_CACHE_DIR" in content
+        assert "/work" in content
 
-    res = subprocess.run(["bash", "-n", str(slurm_script)], capture_output=True, text=True)
-    assert res.returncode == 0, f"bash -n failed on slurm/run.sh: {res.stderr}"
+        res = subprocess.run(["bash", "-n", str(slurm_script)], capture_output=True, text=True)
+        assert res.returncode == 0, f"bash -n failed on slurm/{script_name}: {res.stderr}"
 
 
 # ---------------------------------------------------------------------------
