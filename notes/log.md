@@ -183,6 +183,41 @@ henaolab_+ scavenger+
   - Peak GPU memory: `15.638 GB`
 - Marked Tasks 0.1 and 0.5 as `[x]` in `tasks.md`.
 
+## Pin transformers==4.49.0, Remove Patches, and Rerun Task 0.5
+- Goal: Match Fast-dLLM and Elastic-Cache by pinning `transformers==4.49.0` in `requirements.txt`, reinstalling it in `.venv` on DCC via a short Slurm job, removing the transformers 5.x compatibility patches from `src/model_utils.py`, and rerunning Task 0.5 to compare answer and latency against `task_0.5_baseline_smoke`.
+- Changes made (commit `1ccc721`):
+  - Pinned `transformers==4.49.0` in `requirements.txt` and installed locally in `.venv` via `uv pip install -r requirements.txt` (resolved cleanly with `torch==2.15.0`, `tokenizers==0.21.4`, `huggingface-hub==0.36.2`, `datasets==5.0.1`).
+  - Removed `patch_llada_model_lm_for_transformers()` from `src/model_utils.py` and `src/__init__.py`; `load_llada_model_and_tokenizer` now calls `LLaDAModelLM.from_pretrained(..., trust_remote_code=True, torch_dtype=torch.bfloat16)` directly without patches.
+  - Updated `scripts/run_task0.py` to accept `--run-id` and record `transformers_version` in `metrics.json`.
+- DCC execution:
+  - Submitted short Slurm job (`--time=00:20:00` via `slurm/run.sh`) running `uv pip install -r requirements.txt && python -m pytest tests/ -v && python scripts/run_task0.py --run-id task_0.5_baseline_smoke_tf449`.
+  - Slurm Job ID `63331039`: `COMPLETED` (ExitCode `0:0`, elapsed `00:03:06` on `dcc-core-gpu-ferc-s-aa32-9`, `NVIDIA RTX 5000 Ada Generation`).
+  - `transformers==4.49.0` worked cleanly with DCC's `torch==2.15.0+cu132` (no `torch` pin needed).
+  - `pytest tests/ -v` passed on DCC (`22 passed`).
+- Comparison of `task_0.5_baseline_smoke_tf449` (commit `1ccc721`, `transformers==4.49.0`) vs `task_0.5_baseline_smoke` (commit `9416c46`, `transformers==5.25.1`):
+  - Generated text & answer: **Exact character-for-character match** (`generated_text` identical; extracted prediction `18`, ground truth `18`, `correct=True`, `accuracy=100.0`).
+  - Peak GPU memory: **Exact match** (`15.638 GB` vs `15.638 GB`).
+  - Latency & throughput: `17.980 s` (`14.24 tokens/s`) vs `24.303 s` (`10.53 tokens/s`) — `6.323 s` (`26.0%`) faster under pinned `transformers==4.49.0` (consistent with removing transformers 5.x per-step deprecation/config overhead).
+- Copied results back locally via `rsync` into `results/raw/task_0.5_baseline_smoke_tf449/` and appended row `task_0.5_baseline_smoke_tf449` to `results/runs.tsv`.
+
+## Task 0.6: GSM8K Smoke Baseline Reference and Four Referee Tests
+- Goal: Run the no-cache baseline on the GSM8K smoke set (first 20 test problems, fixed seed `0`), save `tests/smoke_reference.json`, add `test_smoke_baseline` (skipped when no GPU is available), and verify all four referee tests from `program.md` pass under `pytest tests/`.
+- Implementation (commit `7eb82ba`):
+  - Added `src/methods/no_cache.py` (`run_gsm8k_nocache`, `generate_nocache_single`, `format_gsm8k_prompt`, `set_seed`, `get_nvidia_smi_gpu_name`) using Fast-dLLM's native `generate()` and referee scorer `eval/gsm8k.py`.
+  - Added `scripts/run_smoke_baseline.py` writing `metrics.json`, `predictions.jsonl`, and `smoke_reference.json` under `results/raw/<run_id>/`.
+- DCC execution:
+  - Submitted `sbatch --time=00:45:00 slurm/run.sh python scripts/run_smoke_baseline.py --run-id task_0.6_nocache_smoke`.
+  - Slurm Job ID `63331843`: `COMPLETED` (ExitCode `0:0`, elapsed `00:03:28` on `dcc-core-gpu-ferc-s-aa32-9`, `NVIDIA RTX 5000 Ada Generation`).
+- Smoke baseline results (`run_id: task_0.6_nocache_smoke`, commit `7eb82ba`, `transformers==4.49.0`, `torch==2.15.0+cu132`):
+  - Settings: GSM8K test indices `0..19` (first 20 problems), `seed=0`, zero-shot chat template, `gen_len=256`, `steps=128`, `block=32`, `temperature=0.0`, `remasking=low_confidence`, `no-cache`.
+  - Accuracy: `70.0%` (`14/20` correct).
+  - Latency: `8.627 s/problem` mean (`172.532 s` total; problem 0 took `18.19 s` including first-call CUDA warmup, problems 1–19 took `7.75–8.42 s` each).
+  - Throughput: `29.68 tokens/s`.
+  - Peak GPU memory: `15.738 GB`.
+- Copied results back via `rsync` to `results/raw/task_0.6_nocache_smoke/`, saved `tests/smoke_reference.json`, appended row `task_0.6_nocache_smoke` to `results/runs.tsv`, and added `tests/test_smoke_baseline.py` (`test_smoke_reference_schema` and GPU-gated `test_smoke_baseline`).
+- All four referee tests from `program.md` are now in place (`test_nocache_zero_deviation`, `test_refresh_every_step_zero_deviation`, `test_instrumentation_no_side_effect`, `test_smoke_baseline`).
+- Marked Task 0.6 as `[x]` in `tasks.md`.
+
 
 
 

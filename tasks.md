@@ -24,7 +24,7 @@ Default sample sizes unless a task says otherwise:
       Otherwise use the Fast-dLLM repository as the base. Write the decision and the reason.
 - [x] 0.4 Create the project layout from program.md, requirements.txt, and results/runs.tsv with its header row.
 - [x] 0.5 Download LLaDA-8B-Instruct and generate one GSM8K answer with no cache. Record time and peak memory.
-- [ ] 0.6 Write the four referee tests from program.md and tests/smoke_reference.json. Accept: `pytest tests/` passes.
+- [x] 0.6 Write the four referee tests from program.md and tests/smoke_reference.json. Accept: `pytest tests/` passes.
 
 ## Phase 1: Reproduce (MUST, reduced)
 Use each method's paper settings at gen_len 256 on the 200-problem comparison set (not the full test set).

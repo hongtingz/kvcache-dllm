@@ -1,0 +1,166 @@
+{
+  "run_id": "task_0.6_nocache_smoke",
+  "model_id": "GSAI-ML/LLaDA-8B-Instruct",
+  "dataset": "gsm8k",
+  "split": "test",
+  "method": "no-cache",
+  "prompt_template": "zero_shot_chat_template",
+  "problem_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "n_problems": 20,
+  "seed": 0,
+  "gen_length": 256,
+  "steps": 128,
+  "block_length": 32,
+  "temperature": 0.0,
+  "remasking": "low_confidence",
+  "mask_id": 126336,
+  "gpu_name": "NVIDIA RTX 5000 Ada Generation",
+  "torch_version": "2.15.0+cu132",
+  "transformers_version": "4.49.0",
+  "accuracy": 70.0,
+  "correct": 14,
+  "total": 20,
+  "per_problem": [
+    {
+      "problem_id": 0,
+      "extracted_pred": "18",
+      "extracted_gt": "18",
+      "correct": true
+    },
+    {
+      "problem_id": 1,
+      "extracted_pred": "3",
+      "extracted_gt": "3",
+      "correct": true
+    },
+    {
+      "problem_id": 2,
+      "extracted_pred": "-10000",
+      "extracted_gt": "70000",
+      "correct": false
+    },
+    {
+      "problem_id": 3,
+      "extracted_pred": "540",
+      "extracted_gt": "540",
+      "correct": true
+    },
+    {
+      "problem_id": 4,
+      "extracted_pred": "20",
+      "extracted_gt": "20",
+      "correct": true
+    },
+    {
+      "problem_id": 5,
+      "extracted_pred": "16",
+      "extracted_gt": "64",
+      "correct": false
+    },
+    {
+      "problem_id": 6,
+      "extracted_pred": "260",
+      "extracted_gt": "260",
+      "correct": true
+    },
+    {
+      "problem_id": 7,
+      "extracted_pred": "120",
+      "extracted_gt": "160",
+      "correct": false
+    },
+    {
+      "problem_id": 8,
+      "extracted_pred": "275",
+      "extracted_gt": "45",
+      "correct": false
+    },
+    {
+      "problem_id": 9,
+      "extracted_pred": "460",
+      "extracted_gt": "460",
+      "correct": true
+    },
+    {
+      "problem_id": 10,
+      "extracted_pred": "366",
+      "extracted_gt": "366",
+      "correct": true
+    },
+    {
+      "problem_id": 11,
+      "extracted_pred": "694",
+      "extracted_gt": "694",
+      "correct": true
+    },
+    {
+      "problem_id": 12,
+      "extracted_pred": "12",
+      "extracted_gt": "13",
+      "correct": false
+    },
+    {
+      "problem_id": 13,
+      "extracted_pred": "30",
+      "extracted_gt": "18",
+      "correct": false
+    },
+    {
+      "problem_id": 14,
+      "extracted_pred": "60",
+      "extracted_gt": "60",
+      "correct": true
+    },
+    {
+      "problem_id": 15,
+      "extracted_pred": "125",
+      "extracted_gt": "125",
+      "correct": true
+    },
+    {
+      "problem_id": 16,
+      "extracted_pred": "230",
+      "extracted_gt": "230",
+      "correct": true
+    },
+    {
+      "problem_id": 17,
+      "extracted_pred": "57500",
+      "extracted_gt": "57500",
+      "correct": true
+    },
+    {
+      "problem_id": 18,
+      "extracted_pred": "7",
+      "extracted_gt": "7",
+      "correct": true
+    },
+    {
+      "problem_id": 19,
+      "extracted_pred": "6",
+      "extracted_gt": "6",
+      "correct": true
+    }
+  ]
+}
