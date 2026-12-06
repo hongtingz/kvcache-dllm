@@ -1,0 +1,20 @@
+# Task 1.2: dKV-Cache-Decode (GSM8K, gen_len=256)
+# Paper: Ma et al. (NeurIPS 2025, arXiv:2505.15781), "dKV-Cache: The Cache for Diffusion Language Models"
+# Table: Table 1 (dKV-Cache-Decode, confidence remasking) & Table 5 (Appendix C.1: L=256, T=256, B=32, Cache Interval=8)
+task: "1.2"
+method: "dkv-cache"
+prompt_style: "dkv_zero_shot"
+model_id: "GSAI-ML/LLaDA-8B-Instruct"
+gen_length: 256
+steps: 256
+block_length: 32
+cache_reloading_step: 8
+temperature: 0.0
+remasking: "low_confidence"
+mask_id: 126336
+warmup_problems: 2
+seed: 0
+published_paper: "Ma et al. (NeurIPS 2025, arXiv:2505.15781)"
+published_table: "Table 1 (dKV-Cache-Decode, confidence) & Table 5 (Appendix C.1)"
+published_accuracy: 78.85
+published_note: "Table 1 reports 78.85% (27.50 tok/s on A6000) on full GSM8K test set zero-shot with simple-evals prompt; Base (confidence) = 77.56%."

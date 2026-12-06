@@ -233,6 +233,26 @@ henaolab_+ scavenger+
   - Documented all porting adaptations in `notes/deviations.md`.
 - Local verification: `pytest tests/ -v` passed (`29 passed, 1 skipped` — GPU-only `test_smoke_baseline` skipped on CPU).
 
+## Phase 1: Reproduce (Paper Settings at gen_len=256, 200-Problem Comparison Set)
+- Timing protocol (all Phase 1 runs): Run 2 warm-up GSM8K problems before the evaluation loop and strictly exclude them from accuracy, latency, throughput, and peak GPU memory (`torch.cuda.synchronize()` + `torch.cuda.reset_peak_memory_stats()` after warm-up).
+- Paper settings recorded for Phase 1 (`gen_len=256`, `GSAI-ML/LLaDA-8B-Instruct`, referee scorer `eval/gsm8k.py`):
+  - **Task 1.1 (`no-cache`)**: Nie et al. (NeurIPS 2025, arXiv:2502.09992), *Large Language Diffusion Models*, **Table 8** ("Block Diffusion LLaDA", semi-autoregressive remasking, `block_length=32`) & OpenCompass GSM8K 4-shot prompt (`third_party/LLaDA/opencompass/opencompass/configs/datasets/gsm8k/gsm8k_gen_1d7fe4.py`). Settings: `gen_len=256`, `steps=256`, `block_length=32`, `remasking=low_confidence`, `temperature=0.0`, 4-shot multi-turn chat template. Published accuracy: **77.5%** (Table 8; note: Appendix B.4 & `LLaDA/EVAL.md` report 78.6% / 78.9% with `block_length=8`).
+  - **Task 1.2 (`dkv-cache`)**: Ma et al. (NeurIPS 2025, arXiv:2505.15781), *dKV-Cache: The Cache for Diffusion Language Models*, **Table 1** (`dKV-Cache-Decode (confidence)`) & **Table 5** (Appendix C.1: `L=256, T=256, B=32`, Cache Interval `= 8`). Settings: `gen_len=256`, `steps=256`, `block_length=32`, `enable_cache=True`, `cache_reloading_step=8`, `remasking=low_confidence`, `temperature=0.0`, 0-shot `simple-evals` / `dKV-Cache` chat prompt (`"Please answer the question step by step and put the answer in \\boxed{}." + question`, from `third_party/dKV-Cache/llada_generate.py`). Published accuracy: **78.85%** (Table 1; Base confidence = 77.56%).
+  - **Task 1.3 (`fast-dllm-prefix`)**: Wu et al. (ICLR 2026, arXiv:2505.22618), *Fast-dLLM: Training-free Acceleration of Diffusion LLM by Enabling KV Cache and Parallel Decoding*, **Table 1** (`+Cache`, GSM8K 5-shot, gen_len 256) & `third_party/Fast-dLLM/v1/llada/eval_gsm8k.sh` (`# prefix cache`). Settings: `gen_len=256`, `steps=256`, `block_length=32`, `use_cache=True`, `dual_cache=False`, `threshold=None`, `remasking=low_confidence`, `temperature=0.0`, 5-shot `lm-eval` GSM8K prompt wrapped in single-turn chat template with stop-sequence truncation (`Question:`, `</s>`, `<|im_end|>`, `<|eot_id|>`). Published accuracy: **79.5%** (Table 1 `+Cache`; `LLaDA` baseline = 79.3%; `+Cache+Parallel` with `threshold=0.9` = 78.5%).
+  - **Task 1.4 (`fast-dllm-dual`)**: Wu et al. (ICLR 2026, arXiv:2505.22618), **Table 5** (`Parallel Decoding — DualCache`, GSM8K 8-shot, gen_len 256) & `third_party/Fast-dLLM/v1/llada/eval_gsm8k.sh` (`# dual cache+parallel`). Settings: `gen_len=256`, `steps=256`, `block_length=32`, `use_cache=True`, `dual_cache=True`, `threshold=0.9`, `remasking=low_confidence`, `temperature=0.0`, 8-shot `lm-eval` GSM8K prompt wrapped in single-turn chat template with stop-sequence truncation. Published accuracy: **76.9%** (Table 5, 8-shot gen_len=256; DualCache is only published with parallel decoding `threshold=0.9` in Tables 4–5).
+
+### Task 1.1: No-cache baseline, GSM8K
+- Goal: Reproduce LLaDA-8B-Instruct no-cache baseline under Nie et al. (2025, Table 8) paper settings (`gen_len=256, steps=256, block_length=32`, 4-shot OpenCompass prompt) on the 20-problem smoke set first, then the 200-problem comparison set (`configs/gsm8k_ids.json`), with 2 warm-up problems excluded from timing.
+
+### Task 1.2: dKV-Cache, GSM8K
+- Goal: Reproduce dKV-Cache-Decode under Ma et al. (2025, Table 1 & Table 5) paper settings (`gen_len=256, steps=256, block_length=32, cache_reloading_step=8`, 0-shot `simple-evals` prompt) on the 20-problem smoke set first, then the 200-problem comparison set, with 2 warm-up problems excluded from timing.
+
+### Task 1.3: Fast-dLLM prefix cache, GSM8K
+- Goal: Reproduce Fast-dLLM PrefixCache under Wu et al. (2025, Table 1 `+Cache`) paper settings (`gen_len=256, steps=256, block_length=32, use_cache=True, threshold=None`, 5-shot `lm-eval` prompt) on the 20-problem smoke set first, then the 200-problem comparison set, with 2 warm-up problems excluded from timing.
+
+### Task 1.4: Fast-dLLM dual cache, GSM8K
+- Goal: Reproduce Fast-dLLM DualCache under Wu et al. (2025, Table 5) paper settings (`gen_len=256, steps=256, block_length=32, use_cache=True, dual_cache=True, threshold=0.9`, 8-shot `lm-eval` prompt) on the 20-problem smoke set first, then the 200-problem comparison set, with 2 warm-up problems excluded from timing.
+
 
 
 

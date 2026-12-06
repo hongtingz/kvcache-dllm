@@ -1,0 +1,22 @@
+# Task 1.4: Fast-dLLM Dual Cache (GSM8K, gen_len=256)
+# Paper: Wu et al. (ICLR 2026, arXiv:2505.22618), "Fast-dLLM: Training-free Acceleration of Diffusion LLM by Enabling KV Cache and Parallel Decoding"
+# Table: Table 5 (Parallel Decoding — DualCache, GSM8K 8-shot, gen_len=256) & third_party/Fast-dLLM/v1/llada/eval_gsm8k.sh (# dual cache+parallel)
+task: "1.4"
+method: "fast-dllm-dual"
+prompt_style: "lm_eval_8shot"
+model_id: "GSAI-ML/LLaDA-8B-Instruct"
+gen_length: 256
+steps: 256
+block_length: 32
+threshold: 0.9
+factor: null
+temperature: 0.0
+remasking: "low_confidence"
+mask_id: 126336
+warmup_problems: 2
+seed: 0
+fewshot_seed: 1234
+published_paper: "Wu et al. (ICLR 2026, arXiv:2505.22618)"
+published_table: "Table 5 (Parallel Decoding — DualCache, GSM8K 8-shot, gen_len=256)"
+published_accuracy: 76.9
+published_note: "Table 5 reports 76.9% (46.3 tok/s, 9.4x on A100) for DualCache + parallel decoding (threshold=0.9, steps=256, block_length=32) on full GSM8K 8-shot via lm-eval; DualCache is only published with parallel decoding in Tables 4-5."

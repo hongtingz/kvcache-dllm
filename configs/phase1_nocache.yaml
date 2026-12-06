@@ -1,0 +1,20 @@
+# Task 1.1: LLaDA-8B-Instruct No-Cache Baseline (GSM8K, gen_len=256)
+# Paper: Nie et al. (NeurIPS 2025, arXiv:2502.09992), "Large Language Diffusion Models"
+# Table: Table 8 ("Block Diffusion LLaDA", semi-autoregressive remasking, block_length=32)
+#        + OpenCompass 4-shot GSM8K chat prompt (third_party/LLaDA/opencompass/.../gsm8k_gen_1d7fe4.py)
+task: "1.1"
+method: "no-cache"
+prompt_style: "llada_4shot_opencompass"
+model_id: "GSAI-ML/LLaDA-8B-Instruct"
+gen_length: 256
+steps: 256
+block_length: 32
+temperature: 0.0
+remasking: "low_confidence"
+mask_id: 126336
+warmup_problems: 2
+seed: 0
+published_paper: "Nie et al. (NeurIPS 2025, arXiv:2502.09992)"
+published_table: "Table 8 (Block Diffusion LLaDA, block_length=32, 4-shot OpenCompass)"
+published_accuracy: 77.5
+published_note: "Table 8 reports 77.5% on full GSM8K test set (1319 problems) with block_length=32; Appendix B.4 / LLaDA EVAL.md reports 78.6% (internal) / 78.9% (OpenCompass) with block_length=8."
