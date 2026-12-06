@@ -218,6 +218,21 @@ henaolab_+ scavenger+
 - All four referee tests from `program.md` are now in place (`test_nocache_zero_deviation`, `test_refresh_every_step_zero_deviation`, `test_instrumentation_no_side_effect`, `test_smoke_baseline`).
 - Marked Task 0.6 as `[x]` in `tasks.md`.
 
+## Port dKV-Cache-Decode onto Fast-dLLM Base Codebase
+- Goal: Port dKV-Cache-Decode (`third_party/dKV-Cache` commit `49a76fcc43b744ec2d960137f216e419317138b1`) to `src/methods/dkv_cache.py` running on unmodified `third_party/Fast-dLLM/v1/llada/model/modeling_llada.py` with full `src/instrumentation.py` (`KVDeviationTracker`) compatibility and tiny-model verification tests.
+- Changes made:
+  - Implemented `src/methods/dkv_cache.py` (`generate_with_dkv_cache`, `DEFAULT_CACHE_RELOADING_STEP = 8`) preserving dKV-Cache-Decode's 1-step-delayed caching of decoded tokens (`~prv_transfer_idx`), block-boundary cache resets, and periodic full cache reloads (`i % cache_reloading_step == 0`). Uses Fast-dLLM's native `replace_position` boolean mask to keep cached K/V states sequence-aligned at `(1, H, T, D)` and a scoped rotary context (`_dkv_rotary_context`) for exact non-contiguous query RoPE positions without modifying `third_party/`.
+  - Exported `generate_with_dkv_cache` and `DEFAULT_CACHE_RELOADING_STEP` from `src/methods/__init__.py`.
+  - Updated `src/instrumentation.py` (`_infer_block_bounds` and prefix-cache `replace_position is None` guard) so non-contiguous/multi-block `replace_position` masks fall through to `x_full` block-bound inference cleanly.
+  - Added `tests/test_dkv_cache.py` covering:
+    - Default hyperparameter check (`DEFAULT_CACHE_RELOADING_STEP == 8`).
+    - Refresh-every-step (`cache_reloading_step=1`, `enable_cache=False`, and forced per-step refresh through the cached non-contiguous `replace_position` path): KV deviation `< 1e-3` and identical tokens to no-cache.
+    - Normal caching (`enable_cache=True`, default `cache_reloading_step=8`) and periodic reloading (`cache_reloading_step=3`): strictly nonzero deviation on cached steps in deeper layers, exact `0.0` deviation on full/reload steps, full-sequence `(1, H, T, D)` K/V alignment (verified by tensor shape and `< 1e-6` layer-0 deviation), and exact 1-step-delayed active token counts.
+    - Instrumentation no-side-effect referee test across 3 fixed prompts (`low_confidence` and `random`) and clean rotary hook restoration.
+    - Direct token-for-token equivalence check against `third_party/dKV-Cache`'s reference `modeling_llada_dkv_cache_decode.py` + `llada_dkv_cache_decode.py` on shared tiny-model weights (`cache_reloading_step=8` and `cache_reloading_step=3`).
+  - Documented all porting adaptations in `notes/deviations.md`.
+- Local verification: `pytest tests/ -v` passed (`29 passed, 1 skipped` — GPU-only `test_smoke_baseline` skipped on CPU).
+
 
 
 

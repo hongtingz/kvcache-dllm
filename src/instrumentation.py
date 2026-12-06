@@ -143,17 +143,23 @@ def _infer_block_bounds(
     if replace_position is not None:
         replace_idx = replace_position[0].nonzero(as_tuple=True)[0]
         assert len(replace_idx) > 0, "replace_position has no True entries"
-        block_start = int(replace_idx[0].item())
-        block_end = int(replace_idx[-1].item()) + 1
-        expected_range = torch.arange(block_start, block_end, device=replace_idx.device)
-        assert torch.equal(replace_idx, expected_range), (
-            f"Expected contiguous replace_position block, got indices {replace_idx.tolist()}"
-        )
-        if block_length is not None:
-            assert block_end - block_start == block_length, (
-                f"replace_position span ({block_end - block_start}) != block_length ({block_length})"
-            )
-        return block_start, block_end
+        r_start = int(replace_idx[0].item())
+        r_end = int(replace_idx[-1].item()) + 1
+        expected_range = torch.arange(r_start, r_end, device=replace_idx.device)
+        is_contiguous = bool(torch.equal(replace_idx, expected_range))
+        if block_length is None:
+            if is_contiguous:
+                return r_start, r_end
+            return prompt_len, seq_len
+        if (
+            is_contiguous
+            and (r_end - r_start) == block_length
+            and r_start >= prompt_len
+            and (r_start - prompt_len) % block_length == 0
+        ):
+            return r_start, r_end
+        # Non-contiguous or multi-block replace_position (e.g., dKV-Cache active set):
+        # fall through to infer the active block from x_full and block_length.
 
     if block_length is None:
         return prompt_len, seq_len
@@ -168,7 +174,7 @@ def _infer_block_bounds(
         s = prompt_len + nb * block_length
         e = s + block_length
         if (x0[s:e] == mask_id).any():
-            if past_key_values is not None:
+            if past_key_values is not None and replace_position is None:
                 past_len = past_key_values[0][0].shape[-2]
                 assert past_len == s, (
                     f"Prefix cache past_len ({past_len}) does not match inferred block_start ({s})"
