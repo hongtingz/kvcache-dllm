@@ -243,15 +243,54 @@ henaolab_+ scavenger+
 
 ### Task 1.1: No-cache baseline, GSM8K
 - Goal: Reproduce LLaDA-8B-Instruct no-cache baseline under Nie et al. (2025, Table 8) paper settings (`gen_len=256, steps=256, block_length=32`, 4-shot OpenCompass prompt) on the 20-problem smoke set first, then the 200-problem comparison set (`configs/gsm8k_ids.json`), with 2 warm-up problems excluded from timing.
+- Smoke run (`task_1.1_nocache_smoke`, Slurm job `63334184`, commit `ff7c632`, RTX 5000 Ada): `70.0%` (`14/20`), mean latency `66.932 s`, `3.82 tok/s` (`3.76` eff), `avg_nfe=256.0`, `avg_prompt_len=1525.7`, peak GPU memory `18.822 GB` (2 warm-up problems `145.3 s` excluded).
+- 200-problem comparison run (`task_1.1_nocache_200`, Slurm job `63337919`, commit `ff7c632`, RTX 5000 Ada, elapsed `03:56:52`):
+  - **Accuracy**: `81.50%` (`163/200`) vs published `77.5%` (Nie et al., 2025, Table 8) -> **gap `+4.00 pp`** (`SE_200 = 2.95 pp`, `z = +1.35`).
+  - **Timing & Memory** (2 warm-up problems `147.47 s` excluded): mean latency `70.132 s/problem` (`14026.30 s` total), `3.65 tok/s` (`3.51` eff), `avg_nfe=256.0`, `avg_prompt_len=1523.6`, peak GPU memory `18.867 GB`.
+- Marked Task 1.1 `[x]` in `tasks.md`.
 
 ### Task 1.2: dKV-Cache, GSM8K
 - Goal: Reproduce dKV-Cache-Decode under Ma et al. (2025, Table 1 & Table 5) paper settings (`gen_len=256, steps=256, block_length=32, cache_reloading_step=8`, 0-shot `simple-evals` prompt) on the 20-problem smoke set first, then the 200-problem comparison set, with 2 warm-up problems excluded from timing.
+- Smoke run (`task_1.2_dkv_smoke`, Slurm job `63334185`, commit `ff7c632`, RTX 5000 Ada): `70.0%` (`14/20`), mean latency `15.795 s`, `16.21 tok/s` (`15.68` eff), `avg_nfe=256.0`, `avg_prompt_len=89.9`, peak GPU memory `16.344 GB` (2 warm-up problems `41.2 s` excluded).
+- 200-problem comparison run (`task_1.2_dkv_200`, Slurm job `63337920`, commit `ff7c632`, RTX 5000 Ada, elapsed `00:45:05`):
+  - **Accuracy**: `77.00%` (`154/200`) vs published `78.85%` (Ma et al., 2025, Table 1) -> **gap `-1.85 pp`** (`SE_200 = 2.89 pp`, `z = -0.64`, within 2 pp).
+  - **Diagnostic note**: 3/200 items (`id=285, 839, 986`, `+1.50 pp`) contain the exact ground truth inside `\boxed{...}` followed by a trailing contextual number; `simple-evals`'s `\boxed{}` extractor scores `78.50%` (`-0.35 pp` vs published `78.85%`), while our read-only referee scorer `eval/gsm8k.py` falls back to the last number (`77.00%`).
+  - **Timing & Memory** (2 warm-up problems `34.56 s` excluded): mean latency `13.219 s/problem`, `19.37 tok/s` (`18.64` eff), `avg_nfe=256.0`, `avg_prompt_len=87.8`, peak GPU memory `16.425 GB`.
+- Marked Task 1.2 `[x]` in `tasks.md`.
 
 ### Task 1.3: Fast-dLLM prefix cache, GSM8K
 - Goal: Reproduce Fast-dLLM PrefixCache under Wu et al. (2025, Table 1 `+Cache`) paper settings (`gen_len=256, steps=256, block_length=32, use_cache=True, threshold=None`, 5-shot `lm-eval` prompt) on the 20-problem smoke set first, then the 200-problem comparison set, with 2 warm-up problems excluded from timing.
+- Smoke run (`task_1.3_fast_prefix_smoke`, Slurm job `63334186`, commit `ff7c632`, RTX 5000 Ada): `70.0%` (`14/20`), mean latency `17.410 s`, `14.70 tok/s` (`13.84` eff), `avg_nfe=256.0`, `avg_prompt_len=1072.7`, peak GPU memory `19.282 GB` (2 warm-up problems `45.6 s` excluded).
+- 200-problem comparison run (`task_1.3_fast_prefix_200`, Slurm job `63337921`, commit `ff7c632`, RTX 5000 Ada, elapsed `00:58:58`):
+  - **Accuracy**: `82.00%` (`164/200`) vs published `79.5%` (Wu et al., 2025, Table 1 `+Cache`) -> **gap `+2.50 pp`** (`SE_200 = 2.85 pp`, `z = +0.88`).
+  - **Timing & Memory** (2 warm-up problems `43.81 s` excluded): mean latency `17.347 s/problem`, `14.76 tok/s` (`13.17` eff), `avg_nfe=256.0`, `avg_prompt_len=1070.6`, peak GPU memory `19.347 GB`.
+- Marked Task 1.3 `[x]` in `tasks.md`.
 
 ### Task 1.4: Fast-dLLM dual cache, GSM8K
 - Goal: Reproduce Fast-dLLM DualCache under Wu et al. (2025, Table 5) paper settings (`gen_len=256, steps=256, block_length=32, use_cache=True, dual_cache=True, threshold=0.9`, 8-shot `lm-eval` prompt) on the 20-problem smoke set first, then the 200-problem comparison set, with 2 warm-up problems excluded from timing.
+- Smoke run (`task_1.4_fast_dual_smoke`, Slurm job `63334187`, commit `ff7c632`, RTX 5000 Ada): `65.0%` (`13/20`), mean latency `8.554 s`, `29.93 tok/s` (`27.51` eff), `avg_nfe=88.3`, `avg_prompt_len=1808.7`, peak GPU memory `20.467 GB` (2 warm-up problems `24.6 s` excluded).
+- 200-problem comparison run (`task_1.4_fast_dual_200`, Slurm job `63337922`, commit `ff7c632`, RTX 5000 Ada, elapsed `00:28:59`):
+  - **Accuracy**: `77.50%` (`155/200`) vs published `76.9%` (Wu et al., 2025, Table 5 DualCache) -> **gap `+0.60 pp`** (`SE_200 = 2.98 pp`, `z = +0.20`, within 2 pp).
+  - **Timing & Memory** (2 warm-up problems `28.19 s` excluded): mean latency `8.270 s/problem`, `30.95 tok/s` (`28.16` eff), `avg_nfe=86.59`, `avg_prompt_len=1806.6`, peak GPU memory `20.536 GB`.
+- Marked Task 1.4 `[x]` in `tasks.md`.
+
+### Phase 1 Summary (200-Problem GSM8K Comparison Set, `gen_len=256`, RTX 5000 Ada)
+All four Phase 1 methods ran cleanly on `configs/gsm8k_ids.json` (200 problems, `seed=0`, 2 warm-up problems excluded from timing and peak memory, scored by read-only `eval/gsm8k.py`) using each paper's published settings:
+
+| Task | Method | Paper & Table | Ours (N=200) | Published (N=1319) | Gap | SE (N=200) / z | Latency (s) | Tok/s | Avg NFE | Avg Prompt Len | Peak Mem (GB) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1.1 | `no-cache` | Nie et al. (2025), Table 8 (`B=32`, 4-shot) | **81.50%** (163/200) | 77.50% | **+4.00 pp** | 2.95 pp / +1.35 | 70.13 | 3.65 | 256.0 | 1523.6 | 18.87 |
+| 1.2 | `dkv-cache` | Ma et al. (2025), Table 1 & 5 (`I=8`, 0-shot) | **77.00%** (154/200) | 78.85% | **-1.85 pp** | 2.89 pp / -0.64 | 13.22 | 19.37 | 256.0 | 87.8 | 16.43 |
+| 1.3 | `fast-dllm-prefix` | Wu et al. (2025), Table 1 `+Cache` (5-shot) | **82.00%** (164/200) | 79.50% | **+2.50 pp** | 2.85 pp / +0.88 | 17.35 | 14.76 | 256.0 | 1070.6 | 19.35 |
+| 1.4 | `fast-dllm-dual` | Wu et al. (2025), Table 5 DualCache (`tau=0.9`, 8-shot) | **77.50%** (155/200) | 76.90% | **+0.60 pp** | 2.98 pp / +0.20 | 8.27 | 30.95 | 86.6 | 1806.6 | 20.54 |
+
+- **Explanations for gaps > 2 percentage points**:
+  - **Task 1.1 (`no-cache`, `+4.00 pp` above Table 8's `77.5%`)**: Two compounding effects explain why our score is higher than Table 8:
+    1. **Finite-sample variance & subset difficulty on N=200**: At `p = 0.775`, the binomial standard error for `N = 200` is `2.95 pp` (`z = +1.35`, well inside the 95% CI `[71.7%, 83.3%]`). Across all four Phase 1 runs, our 200-problem subset (`configs/gsm8k_ids.json`) averages `+1.31 pp` above published full-test-set numbers (`+1.69 pp` when counting the 3 `\boxed{}` matches in Task 1.2), showing a mild positive difficulty offset relative to the full 1,319-problem test set.
+    2. **Prompt / harness difference**: Nie et al. Table 8 (`77.5%`) used LLaDA's internal 4-shot evaluation harness, whereas OpenCompass's multi-turn 4-shot chat prompt (`gsm8k_gen_1d7fe4.py`) yields higher baseline accuracy (`LLaDA/EVAL.md` itself reports `78.9%` OpenCompass vs `78.6%` internal at `B=8`; Fast-dLLM Table 1 similarly reports `79.3%` for the same LLaDA-8B-Instruct no-cache baseline under 5-shot `lm-eval`, only `-2.20 pp` below our `81.50%`). Note that `eval/gsm8k.py` agrees with OpenCompass's last-number post-processor on 199/200 items (`81.50%` vs `81.00%`), ruling out scorer inflation.
+  - **Task 1.3 (`fast-dllm-prefix`, `+2.50 pp` above Table 1's `79.5%`)**: Primarily **finite-sample variance on the 200-problem subset** (`SE = 2.85 pp`, `z = +0.88`, 95% CI `[73.9%, 85.1%]` around `79.5%`), consistent with the mild positive offset of `configs/gsm8k_ids.json` noted above, plus minor variance from using a single fixed `seed=1234` 5-shot exemplar set across all 200 items vs per-item sampling in `lm-eval` and minor `eval/gsm8k.py` vs `lm-eval` `flexible-extract` regex differences.
+  - **Tasks 1.2 (`-1.85 pp`) and 1.4 (`+0.60 pp`)**: Both are within `2 pp` of published accuracy (`|z| <= 0.64`).
+- **Key Phase 1 takeaway motivating Phase 2**: Notice that across Phase 1, the four papers use dramatically different prompt lengths (`87.8` tokens 0-shot for dKV-Cache vs `1070.6`–`1806.6` tokens 4/5/8-shot for LLaDA & Fast-dLLM) and different decoding settings (`threshold=0.9` parallel decoding for DualCache vs `threshold=None` for PrefixCache), making raw cross-paper throughput and accuracy numbers apples-to-oranges. Phase 2 (`configs/shared.yaml`) will evaluate all four methods under matched prompt and decoding settings.
 
 
 

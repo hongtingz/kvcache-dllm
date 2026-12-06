@@ -29,10 +29,10 @@ Default sample sizes unless a task says otherwise:
 ## Phase 1: Reproduce (MUST, reduced)
 Use each method's paper settings at gen_len 256 on the 200-problem comparison set (not the full test set).
 Compare with published values; a gap from the subset is expected, so record it rather than chase it.
-- [ ] 1.1 No-cache baseline, GSM8K.
-- [ ] 1.2 dKV-Cache, GSM8K.
-- [ ] 1.3 Fast-dLLM prefix cache, GSM8K.
-- [ ] 1.4 Fast-dLLM dual cache, GSM8K.
+- [x] 1.1 No-cache baseline, GSM8K.
+- [x] 1.2 dKV-Cache, GSM8K.
+- [x] 1.3 Fast-dLLM prefix cache, GSM8K.
+- [x] 1.4 Fast-dLLM dual cache, GSM8K.
 
 ## Phase 2: Matched comparison (MUST)
 - [ ] 2.1 Write configs/shared.yaml (gen_len 256, steps, block size, remasking rule) and mark it LOCKED.
