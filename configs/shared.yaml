@@ -1,0 +1,59 @@
+# ==============================================================================
+# LOCKED SHARED DECODING CONFIGURATION — PHASE 2 (MATCHED COMPARISON) & PHASE 3
+# ==============================================================================
+# Status: LOCKED (Hard Rule 4 in program.md: do NOT change shared decoding
+# settings once locked; change only method-specific settings if needed).
+#
+# Rationale:
+#   Phase 1 evaluated each method under its own published paper settings
+#   (0-shot vs 4-shot vs 5-shot vs 8-shot prompts, prompt lengths from ~88 to
+#   ~1807 tokens, and parallel threshold=0.9 decoding for Fast-dLLM DualCache).
+#   Those differences confound speed and accuracy comparisons across methods.
+#   Phase 2 locks the dataset, prompt, and decoding schedule across all methods
+#   to isolate the effect of KV caching alone.
+
+status: "LOCKED"
+locked: true
+
+# Dataset & evaluation split
+dataset: "gsm8k"
+split: "comparison"
+comparison_ids_path: "configs/gsm8k_ids.json"
+deviation_ids_path: "configs/deviation_ids.json"
+n_problems: 200
+
+# Model & prompt (same 4-shot OpenCompass prompt as Phase 1 no-cache baseline)
+model_id: "GSAI-ML/LLaDA-8B-Instruct"
+prompt_style: "llada_4shot_opencompass"
+
+# Locked shared decoding settings (identical for every method)
+gen_length: 256
+block_length: 32
+steps: 256                 # one token unmasked per step (gen_length / steps = 1)
+threshold: null            # parallel / confidence-threshold decoding OFF
+factor: null               # factor-based parallel decoding OFF
+remasking: "low_confidence"
+temperature: 0.0
+mask_id: 126336
+
+# Protocol settings
+warmup_problems: 2         # 2 warm-up problems run first and excluded from timing/memory
+seed: 0
+
+# Method-specific settings (non-shared)
+cache_reloading_step: 8    # dKV-Cache periodic full reload interval
+methods:
+  - "no-cache"
+  - "dkv-cache"
+  - "fast-dllm-prefix"
+  - "fast-dllm-dual"
+method_settings:
+  no-cache: {}
+  dkv-cache:
+    cache_reloading_step: 8
+  fast-dllm-prefix:
+    threshold: null
+    factor: null
+  fast-dllm-dual:
+    threshold: null
+    factor: null

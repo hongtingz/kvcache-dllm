@@ -78,6 +78,30 @@ def test_phase1_yaml_configs_are_valid():
         assert cfg["published_table"]
 
 
+def test_shared_yaml_locked_and_matches_team_settings():
+    path = REPO_ROOT / "configs" / "shared.yaml"
+    assert path.exists(), f"Missing locked shared config {path}"
+    with open(path, "r", encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
+    assert cfg["status"] == "LOCKED"
+    assert cfg["locked"] is True
+    assert cfg["dataset"] == "gsm8k"
+    assert cfg["split"] == "comparison"
+    assert cfg["n_problems"] == 200
+    assert cfg["prompt_style"] == "llada_4shot_opencompass"
+    assert cfg["gen_length"] == 256
+    assert cfg["block_length"] == 32
+    assert cfg["steps"] == 256
+    assert cfg["threshold"] is None
+    assert cfg["factor"] is None
+    assert cfg["remasking"] == "low_confidence"
+    assert cfg["temperature"] == 0.0
+    assert cfg["cache_reloading_step"] == 8
+    assert cfg["warmup_problems"] == 2
+    assert cfg["seed"] == 0
+    assert set(cfg["methods"]) == set(VALID_METHODS)
+
+
 def test_prompt_builders_all_styles():
     q = "What is 2 + 2?"
     fake_train = [{"question": f"Q{i}", "answer": f"Work #### {i}"} for i in range(10)]
@@ -149,6 +173,7 @@ def test_dual_cache_rejects_undersized_steps_with_threshold():
         ("dkv-cache", "dkv_zero_shot", None),
         ("fast-dllm-prefix", "lm_eval_5shot", None),
         ("fast-dllm-dual", "lm_eval_8shot", 0.9),
+        ("fast-dllm-dual", "llada_4shot_opencompass", None),
     ],
 )
 def test_run_gsm8k_evaluation_warmup_excluded_all_methods(method, prompt_style, threshold):

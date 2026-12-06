@@ -292,6 +292,21 @@ All four Phase 1 methods ran cleanly on `configs/gsm8k_ids.json` (200 problems, 
   - **Tasks 1.2 (`-1.85 pp`) and 1.4 (`+0.60 pp`)**: Both are within `2 pp` of published accuracy (`|z| <= 0.64`).
 - **Key Phase 1 takeaway motivating Phase 2**: Notice that across Phase 1, the four papers use dramatically different prompt lengths (`87.8` tokens 0-shot for dKV-Cache vs `1070.6`–`1806.6` tokens 4/5/8-shot for LLaDA & Fast-dLLM) and different decoding settings (`threshold=0.9` parallel decoding for DualCache vs `threshold=None` for PrefixCache), making raw cross-paper throughput and accuracy numbers apples-to-oranges. Phase 2 (`configs/shared.yaml`) will evaluate all four methods under matched prompt and decoding settings.
 
+## Phase 2: Matched Comparison (MUST)
+
+### Task 2.1: Write and lock `configs/shared.yaml`
+- Goal: Write `configs/shared.yaml` with the team-decided matched decoding settings and mark it `LOCKED` so every method in Phases 2 and 3 is evaluated under identical prompt and decoding hyperparameters.
+- Why these settings are locked: Phase 1 used different shots (0-shot, 4-shot, 5-shot, 8-shot), different prompt lengths (~88 to ~1807 tokens), and parallel threshold decoding (`threshold=0.9` for Fast-dLLM DualCache), so its speed numbers are not comparable across methods. Phase 2 isolates the effect of KV caching by holding every shared setting fixed across all four methods.
+- Locked settings recorded in `configs/shared.yaml` (`status: LOCKED`, `locked: true`):
+  - Dataset / split: GSM8K 200-problem comparison set (`configs/gsm8k_ids.json`, `seed=0`; deviation subset `configs/deviation_ids.json`, 30 problems)
+  - Prompt: 4-shot OpenCompass multi-turn chat prompt (`prompt_style: llada_4shot_opencompass`, identical to Phase 1 no-cache baseline)
+  - Decoding: `gen_length=256`, `block_length=32`, `steps=256` (one token unmasked per step), parallel/threshold decoding OFF (`threshold=null`, `factor=null`) for every method, `remasking=low_confidence`, `temperature=0.0`, `mask_id=126336`
+  - Timing protocol: `warmup_problems=2` (excluded from timing, throughput, peak memory, and accuracy)
+  - Method-specific setting: `dkv-cache` uses `cache_reloading_step=8`
+- Verification: Added `test_shared_yaml_locked_and_matches_team_settings` and `fast-dllm-dual` (`threshold=None`) tiny-model coverage in `tests/test_phase1_eval.py`; `.venv/bin/python -m pytest tests/ -q` passed (`40 passed, 1 skipped`).
+- Marked Task 2.1 `[x]` in `tasks.md`.
+
+
 
 
 

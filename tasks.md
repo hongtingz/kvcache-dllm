@@ -35,7 +35,7 @@ Compare with published values; a gap from the subset is expected, so record it r
 - [x] 1.4 Fast-dLLM dual cache, GSM8K.
 
 ## Phase 2: Matched comparison (MUST)
-- [ ] 2.1 Write configs/shared.yaml (gen_len 256, steps, block size, remasking rule) and mark it LOCKED.
+- [x] 2.1 Write configs/shared.yaml (gen_len 256, steps, block size, remasking rule) and mark it LOCKED.
 - [ ] 2.2 Run no-cache, dKV-Cache, Fast-dLLM prefix, Fast-dLLM dual on the GSM8K comparison set.
       Record accuracy, tokens/s, latency, peak memory. Accept: 4 rows with status ok.
 - [ ] 2.3 analysis/comparison_table.py writes figures/comparison_table.md with a "published" column.
