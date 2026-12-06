@@ -10,7 +10,7 @@ Default sample sizes unless a task says otherwise:
 - Deviation set: 30 GSM8K problems from the comparison set, seed 0 (save IDs in configs/deviation_ids.json).
 
 ## Phase 0: Bootstrap (MUST)
-- [ ] 0.1 Check the machine: GPU name, memory, CUDA and torch versions, free disk. Write them in notes/log.md.
+- [x] 0.1 Check the machine: GPU name, memory, CUDA and torch versions, free disk. Write them in notes/log.md.
       Stop and report if GPU memory is below 24 GB.
 - [x] 0.2 Clone these repositories into third_party/ and record each commit hash in notes/log.md:
       - https://github.com/Kamichanw/d2Cache (Research dLLM: shared codebase with several KV caching baselines)
@@ -23,7 +23,7 @@ Default sample sizes unless a task says otherwise:
       Decide the base codebase: use Research dLLM if it covers at least no-cache, dKV-Cache, and Fast-dLLM.
       Otherwise use the Fast-dLLM repository as the base. Write the decision and the reason.
 - [x] 0.4 Create the project layout from program.md, requirements.txt, and results/runs.tsv with its header row.
-- [ ] 0.5 Download LLaDA-8B-Instruct and generate one GSM8K answer with no cache. Record time and peak memory.
+- [x] 0.5 Download LLaDA-8B-Instruct and generate one GSM8K answer with no cache. Record time and peak memory.
 - [ ] 0.6 Write the four referee tests from program.md and tests/smoke_reference.json. Accept: `pytest tests/` passes.
 
 ## Phase 1: Reproduce (MUST, reduced)

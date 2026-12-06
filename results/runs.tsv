@@ -1,1 +1,2 @@
 run_id	date	task	method	dataset	gen_len	steps	block	n_problems	accuracy	tokens_per_s	latency_s	peak_mem_gb	commit	status	note
+task_0.5_baseline_smoke	2026-12-06	0.5	no-cache	gsm8k	256	128	128	1	100.0	10.53	24.303	15.638	9416c46	ok	Slurm job 63330245 on NVIDIA RTX 5000 Ada Generation (GSM8K test sample 0, pred=18, gt=18)

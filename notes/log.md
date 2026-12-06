@@ -153,6 +153,36 @@ henaolab_+ scavenger+
   - Re-exported `FIXED_SLURM_DIRECTIVES` in `src/__init__.py`.
   - Updated `tests/test_analysis.py::test_slurm_run_script_directives_and_syntax` to validate both `slurm/run.sh` and `slurm/setup.sh` against `FIXED_SLURM_DIRECTIVES` instead of hardcoding `--gres=gpu:1`.
 - Local verification: `.venv/bin/python -m pytest tests/ -v` passed (`22 passed`).
+- Resubmitted `slurm/setup.sh` on DCC:
+  - Slurm Job ID `63328991`: `FAILED` (00:00:00) because `.venv` already existed from job `63322791` and `uv venv` refused to overwrite it without `--clear` or skipping creation.
+  - Updated `slurm/setup.sh` (commit `4defd32`) to reuse an existing `.venv` if present, pushed, pulled on DCC, and resubmitted.
+  - Slurm Job ID `63329004`: `COMPLETED` (ExitCode `0:0`, elapsed `00:01:33` on `dcc-core-gpu-ferc-s-aa32-9`). All 5 third-party repos verified, `.venv` reused and synced, `pytest tests/` passed (`22 passed`), and `GSAI-ML/LLaDA-8B-Instruct` downloaded cleanly to `/work/hz365/hf_cache/hub/models--GSAI-ML--LLaDA-8B-Instruct/snapshots/08b83a6feb34df1a6011b80c3c00c7563e963b07`.
+
+## Task 0.1 & Task 0.5: Machine Check and Single Uncached GSM8K Generation
+- Goal: Verify DCC GPU/CUDA/PyTorch/disk specs (>= 24 GB VRAM) and generate one GSM8K test answer using `GSAI-ML/LLaDA-8B-Instruct` with no KV cache via `slurm/run.sh`, recording latency and peak GPU memory.
+- Implementation & debugging iterations:
+  - Created `scripts/run_task0.py` to execute Task 0.1 environment checks and Task 0.5 uncached generation on GSM8K test sample 0 using Fast-dLLM's native `generate()`.
+  - Slurm Job ID `63329311`: `FAILED` (ExitCode `1:0`, elapsed `00:01:02`) — `AttributeError: 'LLaDAModelLM' object has no attribute 'all_tied_weights_keys'` under `transformers` 5.25.1 when loading via `trust_remote_code=True`. Added `src/model_utils.py` (`load_llada_model_and_tokenizer` and runtime compatibility patch for `LLaDAModelLM` loading with `trust_remote_code=False`).
+  - Slurm Job ID `63329866`: `FAILED` (ExitCode `1:0`, elapsed `00:00:33`) — `ModuleNotFoundError: No module named 'src'` when invoking `python scripts/run_task0.py`. Added `REPO_ROOT` to `sys.path` in `scripts/run_task0.py`, exported `PYTHONPATH="${REPO_DIR}:${PYTHONPATH:-}"` in `slurm/run.sh`, and added referee GSM8K scoring (`eval/gsm8k.py`) and `nvidia-smi` GPU name logging.
+  - Slurm Job ID `63330045`: `FAILED` (ExitCode `1:0`, elapsed `00:01:30`) — `AttributeError: 'LLaDAConfig' object has no attribute 'use_cache'` inside `LLaDAModelLM.forward` under `transformers` 5.x (`PretrainedConfig.__init__` drops `use_cache`). Updated `src/model_utils.py` (commit `9416c46`) to patch `LLaDAConfig.__init__` and `LLaDAModelLM.__init__` idempotently so `config.use_cache` is preserved (default `False`).
+  - Slurm Job ID `63330245`: `COMPLETED` (ExitCode `0:0`, elapsed `00:01:33` on `dcc-core-gpu-ferc-s-aa32-9`).
+- Copied results back locally via `rsync` into `results/raw/task_0.5_baseline_smoke/` (`metrics.json`, `slurm-63330245.out`, `slurm-63330245.err`) and appended row `task_0.5_baseline_smoke` to `results/runs.tsv`.
+- Task 0.1 machine verification (Slurm Job `63330245`, `run_id: task_0.5_baseline_smoke`):
+  - Node: `dcc-core-gpu-ferc-s-aa32-9`
+  - GPU Name (`nvidia-smi`): `NVIDIA RTX 5000 Ada Generation`
+  - GPU Memory: `29.51 GB` (`30712 MiB` reported by `nvidia-smi`, >= 24 GB requirement satisfied)
+  - CUDA Version: `13.2` (NVIDIA driver `610.43.02`)
+  - PyTorch Version: `2.15.0+cu132` (`torch.cuda.is_available() == True`)
+  - Free Disk (`/work/hz365` & repo): `197 TB` (`201046.89 GB`)
+- Task 0.5 single GSM8K no-cache generation (`run_id: task_0.5_baseline_smoke`, commit `9416c46`):
+  - Model: `GSAI-ML/LLaDA-8B-Instruct` (`bfloat16`)
+  - Problem: GSM8K test sample 0 (Janet's ducks; prompt length 76 tokens)
+  - Settings: `gen_len=256`, `steps=128`, `block=128`, `remasking=low_confidence`, `temperature=0.0`, no cache (`NFE=128`)
+  - Result: Extracted prediction `18`, ground truth `18`, `correct=True` (`accuracy=100.0`)
+  - Latency: `24.303 s` (`10.53 tokens/s`)
+  - Peak GPU memory: `15.638 GB`
+- Marked Tasks 0.1 and 0.5 as `[x]` in `tasks.md`.
+
 
 
 
