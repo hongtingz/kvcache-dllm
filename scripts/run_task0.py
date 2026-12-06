@@ -5,6 +5,7 @@ Task 0.1: Check GPU name, memory, CUDA and torch versions, free disk.
 Task 0.5: Generate one GSM8K answer with LLaDA-8B-Instruct (no cache), measure execution time and peak memory.
 """
 
+import argparse
 import json
 import os
 import shutil
@@ -14,6 +15,7 @@ import time
 from pathlib import Path
 
 import torch
+import transformers
 from datasets import load_dataset
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -45,8 +47,22 @@ def get_nvidia_smi_gpu_name() -> str:
 
 
 def main():
-    if "--check-imports" in sys.argv:
-        print("Imports OK.")
+    parser = argparse.ArgumentParser(description="Run Task 0.1 and Task 0.5")
+    parser.add_argument(
+        "--run-id",
+        type=str,
+        default="task_0.5_baseline_smoke",
+        help="Run ID for saving metrics under results/raw/<run_id>/",
+    )
+    parser.add_argument(
+        "--check-imports",
+        action="store_true",
+        help="Verify imports and exit.",
+    )
+    args = parser.parse_args()
+
+    if args.check_imports:
+        print(f"Imports OK (torch={torch.__version__}, transformers={transformers.__version__}).")
         return
 
     print("============================================================")
@@ -54,8 +70,9 @@ def main():
     print("============================================================")
 
     cuda_available = torch.cuda.is_available()
-    print(f"PyTorch version : {torch.__version__}")
-    print(f"CUDA available  : {cuda_available}")
+    print(f"PyTorch version      : {torch.__version__}")
+    print(f"Transformers version : {transformers.__version__}")
+    print(f"CUDA available       : {cuda_available}")
 
     if not cuda_available:
         raise RuntimeError("No GPU available! Task 0.1 requires CUDA GPU.")
@@ -163,7 +180,7 @@ def main():
     print(f"Tokens/sec      : {tokens_per_s:.2f}")
     print(f"Number of NFEs  : {nfe}")
 
-    run_id = "task_0.5_baseline_smoke"
+    run_id = args.run_id
     raw_dir = REPO_ROOT / "results" / "raw" / run_id
     raw_dir.mkdir(parents=True, exist_ok=True)
 
@@ -177,6 +194,7 @@ def main():
         "gpu_mem_gb": round(gpu_mem_gb, 2),
         "cuda_version": cuda_version,
         "torch_version": torch.__version__,
+        "transformers_version": transformers.__version__,
         "free_disk_repo_gb": round(free_repo_gb, 2),
         "free_disk_work_gb": round(free_work_gb, 2),
         "prompt_tokens": prompt_ids.shape[1],
