@@ -306,6 +306,22 @@ All four Phase 1 methods ran cleanly on `configs/gsm8k_ids.json` (200 problems, 
 - Verification: Added `test_shared_yaml_locked_and_matches_team_settings` and `fast-dllm-dual` (`threshold=None`) tiny-model coverage in `tests/test_phase1_eval.py`; `.venv/bin/python -m pytest tests/ -q` passed (`40 passed, 1 skipped`).
 - Marked Task 2.1 `[x]` in `tasks.md`.
 
+### Task 2.2: Matched Comparison on GSM8K (200-problem comparison set, `configs/shared.yaml`)
+- Goal: Evaluate `no-cache`, `dkv-cache`, `fast-dllm-prefix`, and `fast-dllm-dual` under the LOCKED `configs/shared.yaml` settings (4-shot OpenCompass prompt, `gen_len=256`, `steps=256`, `block_length=32`, parallel decoding OFF, `cache_reloading_step=8`, 2 warm-up problems excluded) on the 20-problem smoke set first, then the 200-problem comparison set, to isolate the accuracy/speed/memory trade-off of KV caching alone.
+- Smoke run Slurm Job IDs (submitted on commit `85cf625`, all `COMPLETED` with exit `0:0` on `NVIDIA RTX 5000 Ada Generation`, `avg_nfe=256.0`, `avg_prompt_len=1525.7`):
+  - `63378583` (`task_2.2_nocache_smoke`): `70.0%` (`14/20`), `72.108 s`, `3.55 tok/s`, `18.816 GB` (warm-up `152.8 s` excluded)
+  - `63378584` (`task_2.2_dkv_smoke`): `60.0%` (`12/20`), `26.882 s`, `9.52 tok/s`, `21.451 GB` (warm-up `60.9 s` excluded)
+  - `63378585` (`task_2.2_fast_prefix_smoke`): `70.0%` (`14/20`), `20.087 s`, `12.74 tok/s`, `20.677 GB` (warm-up `49.3 s` excluded)
+  - `63378586` (`task_2.2_fast_dual_smoke`): `55.0%` (`11/20`), `18.854 s`, `13.58 tok/s`, `19.731 GB` (warm-up `43.9 s` excluded)
+- Full 200-problem comparison set Slurm Job IDs (submitted on commit `85cf625`, all `COMPLETED` with exit `0:0` on `NVIDIA RTX 5000 Ada Generation`, `avg_nfe=256.0`, `avg_prompt_len=1523.6`, 2 warm-up problems excluded):
+  - `63386625` (`task_2.2_nocache_200`): `81.50%` (`163/200`), `71.695 s/prob`, `3.57 tok/s`, `1.00x`, `18.867 GB` (warm-up `147.5 s` excluded; exact match to Phase 1 `163/200`)
+  - `63386626` (`task_2.2_dkv_200`): `79.50%` (`159/200`, `-2.00 pp`), `26.575 s/prob`, `9.63 tok/s`, `2.70x`, `21.538 GB` (warm-up `62.4 s` excluded)
+  - `63386627` (`task_2.2_fast_prefix_200`): `81.00%` (`162/200`, `-0.50 pp`), `20.113 s/prob`, `12.73 tok/s`, `3.56x`, `20.752 GB` (warm-up `46.9 s` excluded)
+  - `63386628` (`task_2.2_fast_dual_200`): `78.50%` (`157/200`, `-3.00 pp`), `18.758 s/prob`, `13.65 tok/s`, `3.82x`, `19.795 GB` (warm-up `44.4 s` excluded)
+- Key observation: Under matched 4-shot decoding with parallel decoding OFF, `fast-dllm-prefix` Pareto-dominates `dkv-cache` (`cache_reloading_step=8`) on accuracy (`81.0%` vs `79.5%`), speed (`3.56x` vs `2.70x`), and peak VRAM (`20.75` vs `21.54 GB`). `fast-dllm-dual` adds only `+7.2%` throughput over `fast-dllm-prefix` (`3.82x` vs `3.56x`) while incurring the largest accuracy drop (`-3.00 pp`), showing that most of DualCache's Phase 1 speed (`30.95 tok/s`) came from parallel `threshold=0.9` decoding rather than suffix KV caching alone.
+- Marked Task 2.2 `[x]` in `tasks.md`.
+
+
 
 
 
