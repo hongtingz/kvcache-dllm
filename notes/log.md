@@ -420,13 +420,11 @@ All four Phase 1 methods ran cleanly on `configs/gsm8k_ids.json` (200 problems, 
 - Completed cross-method and per-problem deviation-to-accuracy analyses and synthesized the study in `notes/findings.md`.
 - Skipped Phase 5 (Tasks 5.1, 5.2) and Phase 6 (Tasks 6.1, 6.2) per MUST-only scope and documented them explicitly under Limitations in `notes/findings.md`.
 
-
-
-
-
-
-
-
-
-
-
+## Phase 2 Paired Significance Tests & Evidence-Calibrated Findings Revision
+- Goal: Add paired statistical significance testing (McNemar's exact two-sided test, paired bootstrap 95% CIs, and per-problem right-to-wrong / wrong-to-right flip counts) across the 200 shared GSM8K problems in Phase 2, and calibrate every claim in `notes/findings.md` to its statistical evidence.
+- Added `analysis/phase2_paired_tests.py` and `tests/test_phase2_paired_tests.py`; generated `figures/phase2_paired_tests.md` and `figures/phase2_paired_tests.csv` from `task_2.2_nocache_200`, `task_2.2_dkv_200`, `task_2.2_fast_prefix_200`, and `task_2.2_fast_dual_200`:
+  - `dkv-cache` (`159/200`, `79.50%`) vs `no-cache` (`163/200`, `81.50%`): `-2.00 pp`, paired bootstrap 95% CI `[-6.50, +2.50] pp`, flips `13 R->W` / `9 W->R` (`22/200` total, `11.0%`), McNemar exact `p = 0.5235` (not significantly different on 200 problems).
+  - `fast-dllm-prefix` (`162/200`, `81.00%`) vs `no-cache`: `-0.50 pp`, 95% CI `[-6.00, +5.00] pp`, flips `16 R->W` / `15 W->R` (`31/200` total, `15.5%`), McNemar exact `p = 1.0000` (not significantly different on 200 problems).
+  - `fast-dllm-dual` (`157/200`, `78.50%`) vs `no-cache`: `-3.00 pp`, 95% CI `[-9.00, +3.00] pp`, flips `21 R->W` / `15 W->R` (`36/200` total, `18.0%`), McNemar exact `p = 0.4050` (not significantly different on 200 problems).
+  - Supplemental pairwise comparisons among caching methods are likewise not significantly different on 200 problems (`p = 0.4869–0.8555`).
+- Rewrote `notes/findings.md` so that all non-significant accuracy differences are reported as "not significantly different on 200 problems" (removing accuracy-drop and Pareto-optimality claims), `n=4` cross-method correlations are removed from headline findings and labeled descriptive only, and the Phase 2 (RTX 5000 Ada) vs Phase 3 (NVIDIA H200 on `h200-shared`) hardware separation—and why within-phase comparisons are unaffected—is stated explicitly.

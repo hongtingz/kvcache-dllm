@@ -1,0 +1,4 @@
+method,method_label,run_id,baseline_method,baseline_label,baseline_run_id,n_problems,baseline_correct,baseline_accuracy_pct,method_correct,method_accuracy_pct,diff_pp,bootstrap_ci_low_pp,bootstrap_ci_high_pp,both_right,both_wrong,right_to_wrong,wrong_to_right,total_flips,flip_rate_pct,mcnemar_exact_p,significant_0_05,n_bootstrap,bootstrap_seed
+dkv-cache,dKV-Cache,task_2.2_dkv_200,no-cache,No-Cache,task_2.2_nocache_200,200,163,81.5,159,79.5,-2.0,-6.5,2.5,150,28,13,9,22,11.0,0.5234670639038086,False,10000,0
+fast-dllm-prefix,Fast-dLLM (Prefix),task_2.2_fast_prefix_200,no-cache,No-Cache,task_2.2_nocache_200,200,163,81.5,162,81.0,-0.5,-6.0,5.0,147,22,16,15,31,15.5,1.0,False,10000,0
+fast-dllm-dual,Fast-dLLM (Dual),task_2.2_fast_dual_200,no-cache,No-Cache,task_2.2_nocache_200,200,163,81.5,157,78.5,-3.0,-9.0,3.0,142,22,21,15,36,18.0,0.4050322461407632,False,10000,0
