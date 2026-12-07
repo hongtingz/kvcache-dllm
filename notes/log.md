@@ -321,6 +321,24 @@ All four Phase 1 methods ran cleanly on `configs/gsm8k_ids.json` (200 problems, 
 - Key observation: Under matched 4-shot decoding with parallel decoding OFF, `fast-dllm-prefix` Pareto-dominates `dkv-cache` (`cache_reloading_step=8`) on accuracy (`81.0%` vs `79.5%`), speed (`3.56x` vs `2.70x`), and peak VRAM (`20.75` vs `21.54 GB`). `fast-dllm-dual` adds only `+7.2%` throughput over `fast-dllm-prefix` (`3.82x` vs `3.56x`) while incurring the largest accuracy drop (`-3.00 pp`), showing that most of DualCache's Phase 1 speed (`30.95 tok/s`) came from parallel `threshold=0.9` decoding rather than suffix KV caching alone.
 - Marked Task 2.2 `[x]` in `tasks.md`.
 
+### Task 2.3: Comparison Table (`analysis/comparison_table.py` -> `figures/comparison_table.md`)
+- Goal: Build a reproducible script reading `results/runs.tsv` and writing `figures/comparison_table.md` with a `"published"` column citing the paper and table for each method, plus a CSV companion (`figures/comparison_table.csv`) and tradeoff plot (`figures/phase2_tradeoff.png`).
+- Verification: Ran `.venv/bin/python analysis/comparison_table.py` and `.venv/bin/python -m pytest tests/ -q` (`41 passed, 1 skipped`).
+- Marked Task 2.3 `[x]` in `tasks.md`.
+
+### Phase 2 Summary (MUST tasks 2.1–2.3 COMPLETE)
+- All Phase 2 MUST tasks (2.1, 2.2, 2.3) are complete and verified on the 200-problem GSM8K comparison set (`configs/shared.yaml` LOCKED, 4-shot OpenCompass prompt, `gen_len=256`, `steps=256`, `block_length=32`, parallel decoding OFF, `temperature=0`, `remasking=low_confidence`, `cache_reloading_step=8`, 2 warm-up problems excluded, NVIDIA RTX 5000 Ada):
+  - `no-cache` (`task_2.2_nocache_200`, job `63386625`): **81.50%** (`163/200`), `3.57 tok/s`, `71.695 s/prob`, `1.00x`, `18.867 GB`
+  - `dkv-cache` (`task_2.2_dkv_200`, job `63386626`): **79.50%** (`159/200`, **-2.00 pp**), `9.63 tok/s`, `26.575 s/prob`, `2.70x`, `21.538 GB`
+  - `fast-dllm-prefix` (`task_2.2_fast_prefix_200`, job `63386627`): **81.00%** (`162/200`, **-0.50 pp**), `12.73 tok/s`, `20.113 s/prob`, `3.56x`, `20.752 GB`
+  - `fast-dllm-dual` (`task_2.2_fast_dual_200`, job `63386628`): **78.50%** (`157/200`, **-3.00 pp**), `13.65 tok/s`, `18.758 s/prob`, `3.82x`, `19.795 GB`
+- Main Phase 2 findings:
+  1. Isolating KV caching from prompt-length and parallel-decoding confounds reverses the Phase 1 ordering: `dkv-cache` drops from `19.37` to `9.63 tok/s` once evaluated on matched 4-shot prompts (`1523.6` vs `87.8` tokens), and `fast-dllm-dual` drops from `30.95` to `13.65 tok/s` once parallel `threshold=0.9` decoding is turned off.
+  2. Under matched settings, `fast-dllm-prefix` achieves **3.56x** speedup with only **-0.50 pp** accuracy drop, dominating `dkv-cache` on accuracy (`+1.50 pp`), throughput (`+32%`), and peak VRAM (`-0.79 GB`).
+  3. `fast-dllm-dual` adds only **+7.2%** speed over `fast-dllm-prefix` (`3.82x` vs `3.56x`) while costing **-2.50 pp** additional accuracy (`-3.00 pp` total vs no-cache), motivating Phase 3's hypothesis that caching suffix masked tokens introduces disproportionate KV deviation.
+- Note on skipped SHOULD/COULD tasks: Phase 5 (Tasks 5.1 Elastic-Cache, 5.2 HumanEval) and Phase 6 (Tasks 6.1 `gen_len=512`, 6.2 full GSM8K) are out of scope for MUST-only execution and will be documented under Limitations in `notes/findings.md`.
+
+
 
 
 

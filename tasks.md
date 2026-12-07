@@ -38,7 +38,7 @@ Compare with published values; a gap from the subset is expected, so record it r
 - [x] 2.1 Write configs/shared.yaml (gen_len 256, steps, block size, remasking rule) and mark it LOCKED.
 - [x] 2.2 Run no-cache, dKV-Cache, Fast-dLLM prefix, Fast-dLLM dual on the GSM8K comparison set.
       Record accuracy, tokens/s, latency, peak memory. Accept: 4 rows with status ok.
-- [ ] 2.3 analysis/comparison_table.py writes figures/comparison_table.md with a "published" column.
+- [x] 2.3 analysis/comparison_table.py writes figures/comparison_table.md with a "published" column.
 
 ## Phase 3: Deviation (MUST)
 - [ ] 3.1 Add instrumentation: per step and layer, compare the K/V a method used with a full forward pass on
