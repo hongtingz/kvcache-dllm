@@ -10,7 +10,9 @@ Only scalar summaries are retained across steps.
 """
 
 from contextlib import contextmanager
-from typing import Any, Dict, Iterator, List, Optional, Tuple
+import math
+from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
+import numpy as np
 import torch
 import torch.nn.functional as F
 
@@ -125,6 +127,70 @@ def compute_deviation_metrics(
         "cosine_deviation": cos_dev,
         "num_tokens": num_tokens,
     }
+
+
+def _compute_metrics_all_masks(
+    used: torch.Tensor,
+    true: torch.Tensor,
+    active_masks: Sequence[Tuple[str, np.ndarray, int]],
+    eps: float = 1e-12,
+) -> Dict[str, Dict[str, Any]]:
+    """
+    Vectorized single-pass equivalent of calling ``compute_deviation_metrics``
+    across all non-empty token-status masks for one layer's K or V tensor.
+
+    Performs at most one fp32 cast and one device-to-host transfer of shape
+    ``(4, T)`` per layer instead of slicing and synchronizing per mask.
+    """
+    assert used.shape == true.shape and used.dim() == 4 and used.shape[0] == 1
+
+    if torch.equal(used, true):
+        return {
+            status: {
+                "l2_deviation": 0.0,
+                "cosine_similarity": 1.0,
+                "cosine_deviation": 0.0,
+                "num_tokens": num_tokens,
+            }
+            for status, _, num_tokens in active_masks
+        }
+
+    used_f = used.float()
+    true_f = true.float()
+    diff_sq_pos = (used_f - true_f).pow_(2).sum(dim=(0, 1, 3))
+    true_sq_pos = true_f.pow(2).sum(dim=(0, 1, 3))
+    cos_pos = F.cosine_similarity(used_f, true_f, dim=-1).mean(dim=(0, 1))
+    exact_pos = (used == true).all(dim=(0, 1, 3)).to(dtype=torch.float32)
+
+    stats = torch.stack([diff_sq_pos, true_sq_pos, cos_pos, exact_pos], dim=0).cpu().numpy()
+    diff_sq_np, true_sq_np, cos_np, exact_np = stats[0], stats[1], stats[2], stats[3]
+
+    out: Dict[str, Dict[str, Any]] = {}
+    for status, idx_np, num_tokens in active_masks:
+        if bool(np.all(exact_np[idx_np] == 1.0)):
+            out[status] = {
+                "l2_deviation": 0.0,
+                "cosine_similarity": 1.0,
+                "cosine_deviation": 0.0,
+                "num_tokens": num_tokens,
+            }
+            continue
+
+        diff_norm = math.sqrt(max(0.0, float(np.sum(diff_sq_np[idx_np], dtype=np.float64))))
+        true_norm = math.sqrt(max(0.0, float(np.sum(true_sq_np[idx_np], dtype=np.float64))))
+        l2_dev = diff_norm / (true_norm + eps)
+
+        mean_cos = float(np.mean(cos_np[idx_np], dtype=np.float64))
+        mean_cos = max(-1.0, min(1.0, mean_cos))
+        cos_dev = max(0.0, 1.0 - mean_cos)
+
+        out[status] = {
+            "l2_deviation": l2_dev,
+            "cosine_similarity": mean_cos,
+            "cosine_deviation": cos_dev,
+            "num_tokens": num_tokens,
+        }
+    return out
 
 
 def _infer_block_bounds(
@@ -507,6 +573,13 @@ class KVDeviationTracker:
                 meta.update(step_meta)
             self.step_metadata.append(meta)
 
+            # Precompute non-empty status index arrays once per step (shared across all layers)
+            active_masks: List[Tuple[str, np.ndarray, int]] = []
+            for status, mask in masks.items():
+                idx_np = mask.nonzero(as_tuple=True)[0].cpu().numpy()
+                if len(idx_np) > 0:
+                    active_masks.append((status, idx_np, int(len(idx_np))))
+
             # Compute metrics per layer and status, enforcing full sequence alignment
             for layer_id in sorted_layers:
                 uk = self.used_k[layer_id]
@@ -528,15 +601,12 @@ class KVDeviationTracker:
                     f"{seq_len}: K={tuple(uk.shape)}, V={tuple(uv.shape)}"
                 )
 
-                for status, mask in masks.items():
-                    if not mask.any():
-                        continue
+                k_by_status = _compute_metrics_all_masks(uk, tk, active_masks)
+                v_by_status = _compute_metrics_all_masks(uv, tv, active_masks)
 
-                    k_metrics = compute_deviation_metrics(uk, tk, mask)
-                    v_metrics = compute_deviation_metrics(uv, tv, mask)
-
-                    if k_metrics["num_tokens"] == 0:
-                        continue
+                for status, _, _ in active_masks:
+                    k_metrics = k_by_status[status]
+                    v_metrics = v_by_status[status]
 
                     self.records.append({
                         "step": step,
