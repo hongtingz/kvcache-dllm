@@ -157,3 +157,8 @@ Never try to enter a password or answer Duo. Always use exactly these forms:
 - If a 5000_ada job waits in the queue for more than 6 hours, stop and write a note in notes/log.md.
   A human decides whether to switch every run to `--gres=gpu:a5000:1`. Do not switch on your own.
 - Slurm scripts must set `HF_HOME=/work/hz365/hf_cache` and `UV_CACHE_DIR=/work/hz365/uv_cache`.
+- Never use H200 GPUs: never use the `h200-shared`, `h200-hp`, or `scavenger-h200` partitions,
+  the `henaolab_h200_s` account, or any `--gres` that requests an H200, for any job, including tests.
+- Never use `scavenger-gpu` or any other partition, account, or GPU type not listed above.
+- Never change the account, partition, or GPU type, and never cancel a job just because it is
+  waiting in the queue. If you think a change is needed, stop and ask the human.
