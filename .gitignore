@@ -11,6 +11,7 @@ hf_cache/
 results/raw/**/*.jsonl
 results/raw/**/*.npy
 results/raw/**/*.npz
+!results/raw/**/predictions.jsonl
 
 # python and env
 __pycache__/
