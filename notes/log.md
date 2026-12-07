@@ -338,6 +338,34 @@ All four Phase 1 methods ran cleanly on `configs/gsm8k_ids.json` (200 problems, 
   3. `fast-dllm-dual` adds only **+7.2%** speed over `fast-dllm-prefix` (`3.82x` vs `3.56x`) while costing **-2.50 pp** additional accuracy (`-3.00 pp` total vs no-cache), motivating Phase 3's hypothesis that caching suffix masked tokens introduces disproportionate KV deviation.
 - Note on skipped SHOULD/COULD tasks: Phase 5 (Tasks 5.1 Elastic-Cache, 5.2 HumanEval) and Phase 6 (Tasks 6.1 `gen_len=512`, 6.2 full GSM8K) are out of scope for MUST-only execution and will be documented under Limitations in `notes/findings.md`.
 
+## Phase 3: KV Cache Deviation Measurement (MUST)
+
+### Task 3.1: Instrumentation & GPU Referee Verification
+- Goal: Verify KV-cache deviation instrumentation (`src/instrumentation.py`) on real `GSAI-ML/LLaDA-8B-Instruct` on GPU (in addition to local tiny-model CPU referee tests), ensuring no full K/V tensors are retained across steps or saved to disk, no-cache has exact 0.0 deviation, forced per-step refresh has < 1e-3 deviation and matches no-cache tokens, and instrumentation ON vs OFF produces bit-identical tokens across all 4 methods on 3 real GSM8K prompts.
+- Optimization & tooling (commits `bf77095`, `2a26227`):
+  - Vectorized `KVDeviationTracker.record_step` with `_compute_metrics_all_masks` (single fp32 pass and single GPU-to-CPU transfer per layer across all active token-status masks), keeping exact numerical parity (`tests/test_deviation_runner.py`, `46 passed, 1 skipped`).
+  - Added `scripts/verify_instrumentation_gpu.py` (GPU referee suite) and `scripts/run_deviation.py` (streaming per-problem deviation runner writing `deviation_records.jsonl`, `predictions.jsonl`, and `metrics.json` without saving K/V tensors).
+- Slurm job log (Task 3.1):
+  - `63397180` (`gpu-common`, `5000_ada`) & `63397513` (`scavenger-gpu`, `5000_ada`): cancelled while `PENDING (Priority)` due to long queue wait.
+  - `63397800` (`scavenger-gpu`, `6000_ada`, node `dcc-majoroslab-gpu-ferc-a-r32-34`): failed immediately (`No devices were found` GPU driver issue on that node).
+  - `63397844` (`h200-shared`, `NVIDIA H200`, commit `bf77095`): Test 1 passed (`0.0` exact deviation); Test 2 caught a subtle bfloat16 effect: under `bfloat16`, forced per-step refresh matched tokens identically (`tok_match=True`) and gave `0.000e+00` on cached `prompt` tokens, but uncached `T_q=32` vs full `T_q=1545` GEMM/SDPA TensorCore tiling introduced a `~4.8e-4` layer-0 perturbation that amplified across 32 residual layers to `~1.0e-2`–`1.8e-2` (`all`) / `~1.4e-1` (`decoded`, `n=1`).
+  - `63398118` (syntax error in one-liner) & `63398245` (`h200-shared`, `NVIDIA H200`): confirmed layer-by-layer amplification (`layer 0: 4.83e-4` -> `layer 24: 1.55e-2` on masked tokens, while `prompt` stayed `0.000e+00`).
+  - `63398489` (`h200-shared`, `NVIDIA H200`, commit `2a26227`, `COMPLETED`, `00:03:36`, peak VRAM `20.552 GB`): **ALL GPU REFEREE TESTS PASSED**:
+    - **Test 1 (`no-cache`, bf16)**: `layers=32`, `true_fwd=32`, `max(k_l2, v_l2, k_cos, v_cos) = (0.0, 0.0, 0.0, 0.0)`.
+    - **Test 2a (forced refresh, bf16)**: `fast-dllm-prefix` & `fast-dllm-dual` both `tok_match=True`, `max_prompt_l2 = 0.000e+00`, bf16 kernel tiling noise floor on `all`: `max(k_l2, v_l2) = (1.038e-2, 1.824e-2)` (prefix) and `(8.984e-3, 1.777e-2)` (dual) — ~10x smaller than real KV-cache drift.
+    - **Test 2b (forced refresh, fp32 exact mathematical check)**: `fast-dllm-prefix`: `tok_match=True`, `max(k_l2, v_l2, k_cos, v_cos) = (7.672e-5, 1.414e-4, 1.929e-10, 5.960e-9)` (`< 1e-3`); `fast-dllm-dual`: `tok_match=True`, `max(k_l2, v_l2, k_cos, v_cos) = (9.359e-5, 1.726e-4, 5.960e-9, 1.192e-8)` (`< 1e-3`).
+    - **Test 3 (ON vs OFF bit-identical tokens, 3 real GSM8K prompts x 4 methods)**: `3/3` identical for `no-cache`, `dkv-cache`, `fast-dllm-prefix`, and `fast-dllm-dual`.
+    - **Test 4 (real unrefreshed drift, 32-step check)**: `no-cache` = `(0.0, 0.0)`, `dkv-cache` = `(0.0653, 0.1083)`, `fast-dllm-prefix` = `(0.1060, 0.1714)`, `fast-dllm-dual` = `(0.1024, 0.1668)` — positive, finite, non-NaN, and ~10x above the bf16 kernel floor.
+- Marked Task 3.1 `[x]` in `tasks.md`.
+
+### Task 3.2: Deviation Runs on 30-Problem Deviation Set (`configs/deviation_ids.json`)
+- Goal: Run instrumented KV deviation measurement for the 3 caching methods (`dkv-cache`, `fast-dllm-prefix`, `fast-dllm-dual`) on the 30-problem deviation subset (`configs/deviation_ids.json`) under the LOCKED `configs/shared.yaml` settings (`gen_len=256`, `steps=256`, `block_length=32`, parallel OFF, `warmup_problems=2` excluded).
+- GPU note: Phase 3 measures mathematical K/V tensor deviation (not Phase 2 throughput/latency comparisons); all three Task 3.2 runs are submitted on `h200-shared` (`NVIDIA H200`, 141 GB VRAM, account `henaolab_h200_s`) so all Phase 3 runs share a single GPU architecture, while all Phase 2 timing/VRAM comparisons remain exclusively on RTX 5000 Ada.
+- Submitted Slurm Job IDs (commit `2a26227`):
+  - `63398902`: `task_3.2_dkv_dev30` (`dkv-cache`)
+  - `63398903`: `task_3.2_fast_prefix_dev30` (`fast-dllm-prefix`)
+  - `63398904`: `task_3.2_fast_dual_dev30` (`fast-dllm-dual`)
+
 
 
 

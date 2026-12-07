@@ -41,7 +41,7 @@ Compare with published values; a gap from the subset is expected, so record it r
 - [x] 2.3 analysis/comparison_table.py writes figures/comparison_table.md with a "published" column.
 
 ## Phase 3: Deviation (MUST)
-- [ ] 3.1 Add instrumentation: per step and layer, compare the K/V a method used with a full forward pass on
+- [x] 3.1 Add instrumentation: per step and layer, compare the K/V a method used with a full forward pass on
       the same input. Compute metrics on the fly; store only the numbers, never the full K/V tensors.
       Accept: all referee tests pass.
 - [ ] 3.2 Run the deviation analysis for the 3 caching settings on the 30-problem deviation set.
