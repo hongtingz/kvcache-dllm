@@ -44,13 +44,13 @@ Compare with published values; a gap from the subset is expected, so record it r
 - [x] 3.1 Add instrumentation: per step and layer, compare the K/V a method used with a full forward pass on
       the same input. Compute metrics on the fly; store only the numbers, never the full K/V tensors.
       Accept: all referee tests pass.
-- [ ] 3.2 Run the deviation analysis for the 3 caching settings on the 30-problem deviation set.
-- [ ] 3.3 analysis/deviation_plots.py: layer x step heatmaps per method and token status; line plots by token status.
+- [x] 3.2 Run the deviation analysis for the 3 caching settings on the 30-problem deviation set.
+- [x] 3.3 analysis/deviation_plots.py: layer x step heatmaps per method and token status; line plots by token status.
 
 ## Phase 4: Relate deviation to accuracy (MUST)
-- [ ] 4.1 Per method: mean deviation vs accuracy drop from no-cache. Scatter plot and a small table.
-- [ ] 4.2 Per problem: compare deviation for correct vs wrong answers. Report sample sizes; do not overclaim.
-- [ ] 4.3 notes/findings.md: 5 to 8 bullet points, each citing run_ids and figures, plus a Limitations list
+- [x] 4.1 Per method: mean deviation vs accuracy drop from no-cache. Scatter plot and a small table.
+- [x] 4.2 Per problem: compare deviation for correct vs wrong answers. Report sample sizes; do not overclaim.
+- [x] 4.3 notes/findings.md: 5 to 8 bullet points, each citing run_ids and figures, plus a Limitations list
       that names every skipped task.
 
 ## Phase 5: Extensions (SHOULD)

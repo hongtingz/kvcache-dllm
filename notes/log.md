@@ -362,9 +362,63 @@ All four Phase 1 methods ran cleanly on `configs/gsm8k_ids.json` (200 problems, 
 - Goal: Run instrumented KV deviation measurement for the 3 caching methods (`dkv-cache`, `fast-dllm-prefix`, `fast-dllm-dual`) on the 30-problem deviation subset (`configs/deviation_ids.json`) under the LOCKED `configs/shared.yaml` settings (`gen_len=256`, `steps=256`, `block_length=32`, parallel OFF, `warmup_problems=2` excluded).
 - GPU note: Phase 3 measures mathematical K/V tensor deviation (not Phase 2 throughput/latency comparisons); all three Task 3.2 runs are submitted on `h200-shared` (`NVIDIA H200`, 141 GB VRAM, account `henaolab_h200_s`) so all Phase 3 runs share a single GPU architecture, while all Phase 2 timing/VRAM comparisons remain exclusively on RTX 5000 Ada.
 - Submitted Slurm Job IDs (commit `2a26227`):
-  - `63398902`: `task_3.2_dkv_dev30` (`dkv-cache`)
-  - `63398903`: `task_3.2_fast_prefix_dev30` (`fast-dllm-prefix`)
-  - `63398904`: `task_3.2_fast_dual_dev30` (`fast-dllm-dual`)
+  - `63398902`: `task_3.2_dkv_dev30` (`dkv-cache`) — `COMPLETED` (`00:19:49`, `37.000 s/prob`, `21.375 GB`, `1,442,880` records, `7,680` true fwds)
+  - `63398903`: `task_3.2_fast_prefix_dev30` (`fast-dllm-prefix`) — `COMPLETED` (`00:16:45`, `30.004 s/prob`, `20.610 GB`, `1,442,880` records, `7,680` true fwds)
+  - `63398904`: `task_3.2_fast_dual_dev30` (`fast-dllm-dual`) — `COMPLETED` (`00:16:20`, `30.571 s/prob`, `19.812 GB`, `1,442,880` records, `7,680` true fwds)
+- Completed results (rsynced `results/raw/task_3.2_*` locally; `deviation_records.jsonl` ~382–398 MB each kept local & gitignored; `metrics.json` & `results/runs.tsv` tracked):
+  - `task_3.2_dkv_dev30`: **80.00%** (24/30); mean `k_l2 / v_l2`: `all` (`0.04719 / 0.08164`), `prompt` (`0.04009 / 0.06964`), `decoded` (`0.08781 / 0.14476`), `masked` (`0.05454 / 0.10600`), `masked_in_block` (`0.06329 / 0.11971`), `masked_future` (`0.04981 / 0.09699`).
+  - `task_3.2_fast_prefix_dev30`: **76.67%** (23/30); mean `k_l2 / v_l2`: `all` (`0.09252 / 0.15555`), `prompt` (`0.08481 / 0.14314`), `decoded` (`0.13496 / 0.21619`), `masked` (`0.08134 / 0.15504`), `masked_in_block` (`0.07994 / 0.14652`), `masked_future` (`0.07924 / 0.15332`).
+  - `task_3.2_fast_dual_dev30`: **73.33%** (22/30); mean `k_l2 / v_l2`: `all` (`0.10348 / 0.17306`), `prompt` (`0.08482 / 0.14311`), `decoded` (`0.13942 / 0.22349`), `masked` (`0.18244 / 0.34092`), `masked_in_block` (`0.11817 / 0.21483`), `masked_future` (`0.20324 / 0.38351`).
+- Cross-GPU dev30 accuracy agreement (Phase 2 RTX 5000 Ada vs Phase 3 H200, greedy `bfloat16`):
+  - `dkv-cache`: 24/30 vs 24/30 (`28/30` agreement; diffs on problem IDs `239, 408`).
+  - `fast-dllm-prefix`: 22/30 vs 23/30 (`29/30` agreement; diff on `495`).
+  - `fast-dllm-dual`: 21/30 vs 22/30 (`27/30` agreement; diffs on `349, 986, 1031`).
+- Appended all 3 rows to `results/runs.tsv` and marked Task 3.2 `[x]` in `tasks.md`.
+
+### Task 3.3: Deviation Plots & Summary Tables
+- Ran `.venv/bin/python analysis/deviation_plots.py --runs-tsv results/runs.tsv --raw-dir results/raw --output-dir figures --task 3.2 --dataset gsm8k`.
+- Generated 28 figures and 2 tables in `figures/`:
+  - Per-method layer x step heatmaps: `heatmap_{dkv-cache,fast-dllm-prefix,fast-dllm-dual}_{k_l2_dev,v_l2_dev,k_cos_dev,v_cos_dev}.png` (12 plots)
+  - Combined method x token-status heatmaps: `heatmap_{k_l2_dev,v_l2_dev,k_cos_dev,v_cos_dev}_by_method_status.png` (4 plots)
+  - Layer-wise & step-wise line plots by token status: `deviation_by_layer_*.png` (4 plots), `deviation_by_step_*.png` (4 plots), `deviation_methods_comparison_*.png` (4 plots)
+  - Summary tables: `figures/deviation_summary.md`, `figures/deviation_summary.csv`.
+- Marked Task 3.3 `[x]` in `tasks.md`.
+
+### Phase 3 Summary
+- Instrumentation passed all CPU unit tests (`46 passed`) and all 4 GPU referee checks on H200 (exact 0.0 for no-cache, `< 1.8e-4` L2 / `< 1.2e-8` cos in fp32 forced refresh, bit-identical ON vs OFF tokens across 3 prompts x 4 methods, and 5x–10x signal-to-floor separation in bf16).
+- Measured 1.44M scalar KV deviation records per method across 30 GSM8K problems (`7,680` full reference forwards each) without ever storing K/V tensors on disk.
+- Core mechanistic findings:
+  1. Deviation amplifies 12x–15x with depth into late layers (`L24–31`, peaking at `L30` for prompt/decoded and `L24` for masked tokens), with Value drift 1.6x–1.9x larger than Key drift.
+  2. Step-wise drift forms a sharp sawtooth resetting to 0 at each cache reload (`step % 8 == 0` for dKV-Cache; `step % 32 == 0` for Fast-dLLM).
+  3. Caching the future `[MASK]` suffix in DualCache drives `masked_future` Value L2 up 2.50x (`0.1533 -> 0.3835`, peaking at `0.7380` at `L24`) and cosine distance up 5.68x (`0.0209 -> 0.1187`), contaminating `masked_in_block` by +46.6% (`0.1465 -> 0.2148`); in Block 7 (no future suffix left), DualCache's `masked_in_block` drops back to `0.1574` vs PrefixCache's `0.1466`.
+
+---
+
+## Phase 4: Relate Deviation to Accuracy (MUST)
+
+### Task 4.1: Per-Method Mean Deviation vs Accuracy Drop
+- Ran `.venv/bin/python analysis/deviation_vs_accuracy.py --runs-tsv results/runs.tsv --raw-dir results/raw --output-dir figures --accuracy-task 2.2 --deviation-task 3.2 --dataset gsm8k`.
+- Generated 2 figures (`figures/deviation_vs_accuracy_drop.png`, `figures/deviation_vs_accuracy_by_status.png`) and 2 tables (`figures/deviation_vs_accuracy_table.md`, `figures/deviation_vs_accuracy_table.csv`).
+- Key observation: across `n=4` methods (`no-cache`, `dkv-cache`, `fast-dllm-prefix`, `fast-dllm-dual`), `all`-token mean `kv_l2_dev` correlates only moderately (`r=0.600, rho=0.800`) because `dkv-cache` (`all v_l2=0.0816`, `-2.00 pp`) has ~2x lower aggregate drift than `fast-dllm-prefix` (`all v_l2=0.1555`, `-0.50 pp`). Stratifying by token status reveals `prompt` correlates weakest (`v_l2 r=0.532`) while `masked` tokens correlate strongest (`masked v_l2 r=0.823`, `masked_in_block v_cos r=0.839`, `masked_future v_l2 r=0.817`, descriptive only for `n=4`).
+- Marked Task 4.1 `[x]` in `tasks.md`.
+
+### Task 4.2: Per-Problem Deviation (Correct vs Wrong Answers)
+- Ran `.venv/bin/python analysis/per_problem_deviation.py --runs-tsv results/runs.tsv --raw-dir results/raw --output-dir figures --task 3.2 --dataset gsm8k`.
+- Generated 8 figures (`figures/per_problem_correct_vs_wrong_*.png`, `figures/per_problem_by_status_*.png`) and 2 tables (`figures/per_problem_deviation_table.md`, `figures/per_problem_deviation_table.csv`).
+- Results (`N=30` deviation set; `n_correct / n_wrong` = `24/6` dKV, `23/7` Prefix, `22/8` Dual):
+  - `all`-token `kv_l2_dev`: no significant separation (`dkv`: Cliff's `delta=-0.042, p=0.90`; `prefix`: `delta=+0.143, p=0.60`; `dual`: `delta=-0.136, p=0.60`).
+  - `decoded`-token `kv_l2_dev`: consistent positive trend across all 3 methods (`delta=+0.125, +0.230, +0.330`, `p=0.19–0.67`), non-significant.
+  - Baseline-flip stratification against `task_2.2_nocache_200` on `dev30`: only `n=2` `flipped_wrong` for dKV (`[239, 1031]`), `n=2` for Prefix (`[637, 1067]`), and `n=3` for Dual (`[495, 986, 1067]`); reported strictly as exploratory without overclaiming.
+- Marked Task 4.2 `[x]` in `tasks.md`.
+
+### Task 4.3: Findings Synthesis (`notes/findings.md`)
+- Wrote `notes/findings.md` with 7 quantitative findings citing exact `run_id`s from `results/runs.tsv` and figure/table paths in `figures/`, plus a complete Limitations section documenting all skipped SHOULD/COULD tasks (5.1 Elastic-Cache, 5.2 HumanEval, 6.1 `gen_len=512`, 6.2 full GSM8K) and methodological caveats.
+- Marked Task 4.3 `[x]` in `tasks.md`.
+
+### Phase 4 Summary
+- All MUST tasks across Phases 0–4 are now `[x]` complete.
+- Completed cross-method and per-problem deviation-to-accuracy analyses and synthesized the study in `notes/findings.md`.
+- Skipped Phase 5 (Tasks 5.1, 5.2) and Phase 6 (Tasks 6.1, 6.2) per MUST-only scope and documented them explicitly under Limitations in `notes/findings.md`.
 
 
 
